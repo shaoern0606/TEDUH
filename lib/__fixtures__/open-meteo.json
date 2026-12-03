@@ -1,0 +1,16 @@
+{
+  "latitude": 3.125,
+  "longitude": 101.625,
+  "timezone": "Asia/Kuala_Lumpur",
+  "utc_offset_seconds": 28800,
+  "current_units": { "time": "iso8601", "interval": "seconds", "temperature_2m": "°C", "relative_humidity_2m": "%", "shortwave_radiation": "W/m²" },
+  "current": { "time": "2026-12-03T13:45", "interval": 900, "temperature_2m": 33.4, "relative_humidity_2m": 61, "shortwave_radiation": 702.0 },
+  "hourly_units": { "time": "iso8601", "temperature_2m": "°C", "relative_humidity_2m": "%", "shortwave_radiation": "W/m²", "precipitation_probability": "%" },
+  "hourly": {
+    "time": ["2026-12-03T12:00", "2026-12-03T13:00", "2026-12-03T14:00", "2026-12-03T15:00", "2026-12-03T16:00"],
+    "temperature_2m": [32.1, 33.2, 33.9, null, 31.0],
+    "relative_humidity_2m": [65, 62, 60, 61, 70],
+    "shortwave_radiation": [690.0, 745.0, 720.0, 610.0, 380.0],
+    "precipitation_probability": [10, 15, null, 30, 45]
+  }
+}

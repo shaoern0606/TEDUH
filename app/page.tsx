@@ -1,0 +1,277 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authHeaders } from "@/lib/deviceToken";
+import { t, type UiLang } from "@/lib/i18n";
+import { getLiveCoords, readAreaCoords, readCachedCoords } from "@/lib/locationClient";
+import type { TodayPayload } from "@/lib/today";
+import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
+import { usePrefs } from "@/lib/usePrefs";
+import { mytNowHM, readRestAtToday } from "@/lib/restAt";
+import { AwningIcon, GearIcon } from "@/components/icons";
+import { SettingsSheet } from "@/components/SettingsSheet";
+import { RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
+
+type Coords = { lat: number; lon: number } | null;
+type View = { p: TodayPayload; ageMin: number | null; offline: boolean };
+
+const SHIFT_KEY = "teduh.shift";
+
+function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: boolean; lang: UiLang }) {
+  const warn = stale || ageMin === null;
+  const cls = `inline-flex min-h-8 items-center rounded-full px-3 text-[12px] font-semibold ${warn ? "bg-[#FDECEC] text-[#A51A1A]" : "bg-teduh-soft text-teduh"}`;
+  if (ageMin === null) return <span className={cls}>{t("noData", undefined, lang)}</span>;
+  if (ageMin === 0 && !stale) return <span className={cls}>{t("updatedNow", undefined, lang)}</span>;
+  return (
+    <span className={cls}>
+      {stale && <span className="mr-1">{t("staleData", undefined, lang)}:</span>}
+      <span className="hidden min-[380px]:inline">{t("updatedAgo", { n: ageMin }, lang)}</span>
+      <span className="min-[380px]:hidden">{t("updatedAgoShort", { n: ageMin }, lang)}</span>
+    </span>
+  );
+}
+
+export default function HariIni() {
+  const { prefs, hasSaved, ready, updatePrefs } = usePrefs();
+  const lang = prefs.lang;
+  const [view, setView] = useState<View | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [gpsWarn, setGpsWarn] = useState(false);
+  const [sim, setSim] = useState(false);
+  const [shiftStart, setShiftStart] = useState<string | null>(null);
+  const coords = useRef<Coords | undefined>(undefined);
+  const lastLoadAt = useRef<number>(0);
+  const settings = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem(SHIFT_KEY);
+      if (s) setShiftStart(s);
+    } catch { /* ignore */ }
+  }, []);
+
+  const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
+    setFailed(false);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 15_000);
+    /** Fetches /api/today for given coords; falls back to the offline cache. Returns false when it fell back to nothing. */
+    const fetchToday = async (c: Coords): Promise<boolean> => {
+      let activeFrom = activeOverride;
+      if (activeFrom === undefined) {
+        try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
+      }
+      let restedAt: string | null = null;
+      restedAt = readRestAtToday();
+      try {
+        const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt });
+        const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
+        if (!res.ok) throw new Error(String(res.status));
+        const p = (await res.json()) as TodayPayload;
+        lastLoadAt.current = Date.now();
+        if (!p.simulated) {
+          try { localStorage.setItem(CACHE_KEY, writeCache(p, new Date())); } catch { /* storage full or blocked */ }
+        }
+        setView({ p, ageMin: p.risk.dataAgeMin, offline: false });
+        return true;
+      } catch {
+        let raw: string | null = null;
+        try { raw = localStorage.getItem(CACHE_KEY); } catch { /* blocked */ }
+        const cachedView = readCache(raw);
+        if (cachedView) setView({ p: cachedView.payload, ageMin: cachedAgeMin(cachedView.payload.risk.dataAgeMin, cachedView.savedAt, new Date()), offline: true });
+        else { setView(null); setFailed(true); }
+        return false;
+      }
+    };
+    let resolvedCoords: Coords = null;
+    let gpsWarnNext = false;
+    // Prefer last-known coords immediately; GPS (8s worst case) must never block the first paint.
+    const cached = readCachedCoords();
+    if (prefs.useGps || !prefs.area) {
+      if (cached) resolvedCoords = cached;
+      const gps = await getLiveCoords();
+      if (gps.ok) {
+        // GPS improved on the cached guess: reload with precise coords if they differ materially.
+        const moved = cached ? Math.abs(cached.lat - gps.lat) > 0.01 || Math.abs(cached.lon - gps.lon) > 0.01 : true;
+        resolvedCoords = { lat: gps.lat, lon: gps.lon };
+        if (cached && moved) {
+          const refreshed = await fetchToday(resolvedCoords);
+          if (refreshed) {
+            clearTimeout(slowTimer);
+            return;
+          }
+        }
+      } else if (!cached) {
+        gpsWarnNext = true;
+        resolvedCoords = readAreaCoords(prefs.area);
+      }
+    } else {
+      resolvedCoords = readAreaCoords(prefs.area);
+    }
+    coords.current = resolvedCoords;
+    setGpsWarn(gpsWarnNext);
+    await fetchToday(resolvedCoords);
+    clearTimeout(slowTimer);
+  }, [prefs]);
+
+  useEffect(() => {
+    if (!ready) return;
+    void load(sim);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load(sim);
+    }, 15 * 60_000);
+    const onFocus = () => {
+      if (Date.now() - lastLoadAt.current > 5 * 60_000) void load(sim);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [load, ready, sim]);
+
+  async function toggleShift() {
+    if (shiftStart) {
+      try { localStorage.removeItem(SHIFT_KEY); } catch { /* ignore */ }
+      setShiftStart(null);
+      void load(sim, null);
+      await fetch("/api/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ type: "shift_end", level: view?.p.risk.level }),
+      }).catch(() => null);
+    } else {
+      const now = mytNowHM(); // MYT, matching the server’s shift-minute math
+      try { localStorage.setItem(SHIFT_KEY, now); } catch { /* ignore */ }
+      setShiftStart(now);
+      void load(sim, now);
+      await fetch("/api/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ type: "shift_start", level: view?.p.risk.level }),
+      }).catch(() => null);
+    }
+  }
+
+  const p = view?.p;
+  const locState = p?.location.labelState;
+  // An unresolvable area must not be presented as the location we actually have weather for.
+  const label =
+    locState === "unresolved"
+      ? t("areaUnresolved", { area: p!.location.label ?? "" }, lang)
+      : p
+        ? (p.location.label ?? (p.location.source === "gps" ? t("yourLocation", undefined, lang) : prefs.area ?? t("defaultArea", undefined, lang)))
+        : "";
+  const stale = p ? p.risk.stale || (view?.offline ?? false) : false;
+
+  return (
+    <main className="pb-2">
+      <header className="flex items-center gap-2 px-3 py-1">
+        <span className="flex items-center gap-1.5 text-teduh"><AwningIcon size={26} /><span className="font-[family-name:var(--font-display)] text-[20px]">{t("appName", undefined, lang)}</span></span>
+        <span className="ml-auto">{p && <DataAgeChip ageMin={view?.ageMin ?? null} stale={stale} lang={lang} />}</span>
+        <button type="button" aria-label={t("settings", undefined, lang)} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>
+      </header>
+      {!hasSaved && (
+        <div className="mx-3 mb-2 space-y-1.5">
+          <p className="text-[12px] font-semibold text-ink2">{t("firstRunHint", undefined, lang)}</p>
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("langLabel", undefined, lang)}>
+            {([["en", "EN"], ["ms", "BM"]] as const).map(([code, txt]) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => updatePrefs({ ...prefs, lang: code })}
+                className={`min-h-12 rounded-[12px] border text-[13px] font-bold ${lang === code ? "border-teduh bg-teduh-soft text-teduh" : "border-line bg-surface text-ink"}`}
+              >
+                {txt}
+              </button>
+            ))}
+          </div>
+          <Link href="/mula" className="flex min-h-12 items-center justify-between rounded-[14px] bg-teduh-soft px-3 py-1.5 text-[13px] font-semibold text-teduh">
+            <span>{t("startSetup", undefined, lang)}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
+      {gpsWarn && p && !p.simulated && (
+        <button
+          type="button"
+          onClick={() => settings.current?.showModal()}
+          className="mx-3 mb-2 flex min-h-12 w-[calc(100%-24px)] items-center rounded-[14px] bg-[#FEF6D8] px-3 py-2 text-left text-[12px] font-semibold text-[#9A4B00]"
+        >
+          {t("areaFallbackNote", { area: label }, lang)}
+        </button>
+      )}
+      {p?.simulated && <p role="status" className="mx-3 mb-2 rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[13px] font-semibold text-ink">{t("simBanner", undefined, lang)}</p>}
+      {view?.offline && <p role="status" className="mx-3 mb-2 rounded-[14px] bg-line px-3 py-2 text-[13px] font-semibold">{t("offlineBanner", undefined, lang)}</p>}
+      {p ? (
+        <>
+          <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} /></div>
+          <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
+          <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} shiftEnd={prefs.shiftEnd} />
+          <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
+          <div className="mx-3 mt-2">
+            <button
+              type="button"
+              onClick={() => void toggleShift()}
+              className={`min-h-12 w-full rounded-[14px] text-[15px] font-bold ${shiftStart ? "border border-teduh bg-teduh-soft text-teduh" : "bg-teduh text-white"}`}
+            >
+              {shiftStart ? `${t("shiftEndBtn", undefined, lang)} · ${t("shiftActive", { time: shiftStart }, lang)}` : t("shiftStartBtn", undefined, lang)}
+            </button>
+          </div>
+        </>
+      ) : failed ? (
+        <div className="mx-3 rounded-[18px] bg-surface p-4">
+          <p className="text-[16px] font-semibold">{t("loadFailed", undefined, lang)}</p>
+          <button type="button" onClick={() => void load(sim)} className="mt-3 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">{t("retry", undefined, lang)}</button>
+        </div>
+      ) : (
+        <div aria-busy="true" aria-label={t("loading", undefined, lang)} className="space-y-2 px-3">
+          {/* Structured skeleton: each block mirrors the real card it becomes, so the load
+              reads as "TEDUH is preparing your heat picture", not a broken gray page. */}
+          <p className="flex items-center gap-2 py-1 text-[13px] font-semibold text-teduh">
+            <span aria-hidden="true" className="inline-block h-2 w-2 animate-pulse rounded-full bg-teduh" />
+            {t("loadStatus", undefined, lang)}
+          </p>
+          {/* RiskCard: level word, big temperature, chips, alert strip */}
+          <div className="skeleton space-y-3 rounded-[26px] p-4">
+            <div className="skeleton-line w-[38%] h-6" />
+            <div className="skeleton-line w-[46%] h-12" />
+            <div className="flex gap-1.5">
+              <div className="skeleton-line h-5 w-20 rounded-full" />
+              <div className="skeleton-line h-5 w-16 rounded-full" />
+              <div className="skeleton-line h-5 w-24 rounded-full" />
+            </div>
+            <div className="skeleton-line h-12 w-full rounded-[16px] opacity-70" />
+          </div>
+          {/* Rehat strip: title + hour columns */}
+          <div className="skeleton space-y-2 rounded-[18px] p-3">
+            <div className="skeleton-line h-4 w-[45%]" />
+            <div className="flex items-end gap-1">
+              {Array.from({ length: 12 }, (_, i) => (
+                <div key={i} className="skeleton-line flex-1 rounded-t-[3px]" style={{ height: `${16 + ((i * 13) % 30)}px` }} />
+              ))}
+            </div>
+          </div>
+          {/* Stats tiles */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="skeleton h-[72px] rounded-[16px]" />
+            <div className="skeleton h-[72px] rounded-[16px]" />
+            <div className="skeleton h-[72px] rounded-[16px]" />
+          </div>
+          {/* Battery + nearest spot */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="skeleton h-[110px] rounded-[18px]" />
+            <div className="skeleton h-[110px] rounded-[18px]" />
+          </div>
+          {slow && (
+            <div className="rounded-[18px] bg-surface p-3">
+              <p className="text-[14px] font-semibold">{t("slowLoad", undefined, lang)}</p>
+              <button type="button" onClick={() => void load(sim)} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">{t("retry", undefined, lang)}</button>
+            </div>
+          )}
+        </div>
+      )}
+      <SettingsSheet ref={settings} onSaved={() => { coords.current = undefined; void load(sim); }} />
+    </main>
+  );
+}

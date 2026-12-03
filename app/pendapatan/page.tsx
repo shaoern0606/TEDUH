@@ -1,0 +1,234 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { authHeaders } from "@/lib/deviceToken";
+import { posterior, validateOrders, type HourlyRow, type HourPosterior } from "@/lib/earnings";
+import { t } from "@/lib/i18n";
+import { compressImageToJpeg } from "@/lib/imageCompress";
+import { formatRM } from "@/lib/todayView";
+import { usePrefs } from "@/lib/usePrefs";
+import { EarningsCurve } from "@/components/EarningsCurve";
+import { EarningsTable, type EditableRow } from "@/components/EarningsTable";
+
+const LOCAL_EARNINGS_KEY = "teduh.earnings";
+
+function nextId() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+export default function PendapatanPage() {
+  const { prefs } = usePrefs();
+  const lang = prefs.lang;
+  const camRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" }));
+  const [platform, setPlatform] = useState<string | null>(null);
+  const [screenTotalRM, setScreenTotalRM] = useState<number | null>(null);
+  const [rows, setRows] = useState<EditableRow[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [curve, setCurve] = useState<{ hours: HourPosterior[]; days: number }>({ hours: posterior([]).hours, days: 0 });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(LOCAL_EARNINGS_KEY);
+      if (raw) {
+        const local = JSON.parse(raw) as HourlyRow[];
+        if (Array.isArray(local) && local.length > 0) {
+          const p = posterior(local);
+          setCurve({ hours: p.hours, days: p.days });
+        }
+      }
+    } catch { /* ignore */ }
+
+    void fetch("/api/earnings/save", { headers: authHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { posterior?: HourPosterior[]; days?: number } | null) => {
+        if (d?.posterior && (d.days ?? 0) > 0) {
+          setCurve({ hours: d.posterior, days: d.days ?? 0 });
+        }
+      })
+      .catch(() => null);
+  }, []);
+
+  // Unsaved rows are a draft: warn before the tab close/refresh would silently discard them.
+  useEffect(() => {
+    const hasDraft = rows.length > 0;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasDraft) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [rows.length]);
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setNotice(null);
+    setScanning(true);
+    try {
+      const blob = await compressImageToJpeg(file, 1600, 0.8);
+      const fd = new FormData();
+      fd.append("image", blob, "earnings.jpg");
+      const res = await fetch("/api/earnings/scan", { method: "POST", headers: authHeaders(), body: fd });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !Array.isArray(data.rows)) {
+        const reason: string | undefined = data?.error;
+        const msgKey =
+          reason === "unconfigured" ? "noAiManual"
+          : reason === "rate_limited" ? "scanRateLimited"
+          : reason === "image_too_large" ? "scanTooLarge"
+          : reason === "unsupported_mime" ? "scanBadType"
+          : "scanFailed";
+        setNotice(t(msgKey, undefined, lang));
+        if (rows.length === 0) addRow();
+        return;
+      }
+      setPlatform(typeof data.platform === "string" ? data.platform : null);
+      if (typeof data.date === "string") setDate(data.date);
+      setScreenTotalRM(typeof data.screenTotalRM === "number" ? data.screenTotalRM : null);
+      const parsed: EditableRow[] = data.rows.map((r: { time?: string; amountRM?: number; lowConfidence?: boolean }) => ({
+        id: nextId(),
+        time: String(r.time ?? ""),
+        amountRM: Number.isFinite(Number(r.amountRM)) ? Number(r.amountRM).toFixed(2) : "",
+        lowConfidence: Boolean(r.lowConfidence),
+      }));
+      setRows(parsed.length > 0 ? parsed : [{ id: nextId(), time: "12:00", amountRM: "", lowConfidence: false }]);
+      if (parsed.length === 0) setNotice(t("scanFailed", undefined, lang));
+    } catch {
+      setNotice(t("scanFailed", undefined, lang));
+      if (rows.length === 0) addRow();
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  function addRow() {
+    setRows((xs) => [...xs, { id: nextId(), time: "12:00", amountRM: "", lowConfidence: false }]);
+  }
+
+  function updateRow(id: string, field: "time" | "amountRM", val: string) {
+    setRows((xs) => xs.map((r) => (r.id === id ? { ...r, [field]: val, lowConfidence: false } : r)));
+  }
+
+  function removeRow(id: string) {
+    setRows((xs) => xs.filter((r) => r.id !== id));
+  }
+
+  const orderRows = rows.map((r) => ({ time: r.time.trim(), amountRM: Number(r.amountRM) }));
+  const check = validateOrders(orderRows, screenTotalRM ?? undefined);
+
+  async function saveAll() {
+    if (rows.length === 0 || check.errors.length > 0) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/earnings/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ date, rows: orderRows }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data) {
+        let localWriteOk = true;
+        if (Array.isArray(data.hourly)) {
+          try {
+            const prevRaw = localStorage.getItem(LOCAL_EARNINGS_KEY);
+            const prev: HourlyRow[] = prevRaw ? JSON.parse(prevRaw) : [];
+            const filtered = prev.filter((x) => x.date !== date);
+            const merged = [...filtered, ...(data.hourly as HourlyRow[])];
+            localStorage.setItem(LOCAL_EARNINGS_KEY, JSON.stringify(merged));
+            const p = posterior(merged);
+            setCurve({ hours: data.saved ? data.posterior : p.hours, days: data.saved ? data.days : p.days });
+          } catch {
+            // storage blocked or quota exceeded: the data exists nowhere except this page's draft
+            localWriteOk = false;
+          }
+        }
+        // Honest status: server-synced vs device-local vs nothing-saved are three different facts.
+        if (data.saved) {
+          setNotice(t("savedSynced", undefined, lang));
+        } else if (localWriteOk) {
+          setNotice(t("savedLocal", undefined, lang));
+        } else {
+          setNotice(t("savedNowhere", undefined, lang));
+        }
+        // Saved rows are no longer a draft: clear them so the unsaved-draft guard doesn't
+        // nag on the next navigation, and the page returns to its saved-data state.
+        if (data.saved || localWriteOk) setRows([]);
+      } else {
+        setNotice(data?.error === "db_error" ? t("saveDbError", undefined, lang) : t("loadFailed", undefined, lang));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="space-y-3 px-3 pt-4 pb-4">
+      <h1 className="font-[family-name:var(--font-display)] text-[26px] text-ink">{t("earningsTitle", undefined, lang)}</h1>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => camRef.current?.click()} className="min-h-12 rounded-[14px] bg-teduh px-3 text-[15px] font-bold text-white">
+          {t("takePhoto", undefined, lang)}
+        </button>
+        <button type="button" onClick={() => fileRef.current?.click()} className="min-h-12 rounded-[14px] border border-teduh bg-surface px-3 text-[15px] font-bold text-teduh">
+          {t("uploadImage", undefined, lang)}
+        </button>
+        <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ""; }} />
+      </div>
+
+      <p className="text-[13px] text-ink2">{t("cropTip", undefined, lang)}</p>
+
+      {scanning && <p role="status" className="rounded-[14px] bg-teduh-soft px-3 py-2 text-[14px] font-semibold text-teduh">{t("scanLoading", undefined, lang)}</p>}
+      {notice && <p role="status" className="rounded-[14px] bg-[#FEF6D8] px-3 py-2 text-[14px] font-semibold text-ink">{notice}</p>}
+
+      {rows.length > 0 && (
+        <section className="space-y-2 rounded-[18px] bg-surface p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[16px] font-bold">{t("scanResultTitle", undefined, lang)}{platform && platform !== "unknown" ? ` · ${platform}` : ""}</h2>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-[10px] border border-line bg-bg px-2 py-1 text-[13px]" />
+          </div>
+
+          <EarningsTable rows={rows} onChange={updateRow} onRemove={removeRow} lang={lang} />
+
+          <p className={`rounded-[12px] px-3 py-2 text-[13px] font-semibold ${check.sumMatches === false ? "bg-[#FEF6D8] text-[#9A4B00]" : "bg-teduh-soft text-teduh"}`}>
+            {check.sumMatches === true
+              ? t("sumMatched", { rm: formatRM(check.sumRM) ?? `RM${check.sumRM}` }, lang)
+              : check.sumMatches === false && screenTotalRM !== null
+                ? t("sumMismatch", { sum: formatRM(check.sumRM) ?? "", screen: formatRM(screenTotalRM) ?? "" }, lang)
+                : t("sumNoTotal", { rm: formatRM(check.sumRM) ?? `RM${check.sumRM}` }, lang)}
+          </p>
+
+          {check.errors.length > 0 && (
+            <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("invalidRowsHint", undefined, lang)}</p>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={addRow} className="min-h-12 rounded-[14px] border border-line bg-bg font-semibold text-ink">
+              {t("addManualRow", undefined, lang)}
+            </button>
+            <button type="button" disabled={saving || check.errors.length > 0} onClick={() => void saveAll()} className="min-h-12 rounded-[14px] bg-teduh font-bold text-white disabled:opacity-50">
+              {t("saveEarnings", undefined, lang)}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {rows.length === 0 && (
+        <>
+          <section className="rounded-[18px] bg-surface p-3.5">
+            <h2 className="text-[15px] font-bold">{t("earningsWhyTitle", undefined, lang)}</h2>
+            <p className="mt-1 text-[13px] leading-snug text-ink2">{t("earningsWhyBody", undefined, lang)}</p>
+          </section>
+          <button type="button" onClick={addRow} className="min-h-12 w-full rounded-[14px] border border-line bg-surface font-semibold text-teduh">
+            {t("addManualRow", undefined, lang)}
+          </button>
+        </>
+      )}
+
+      <EarningsCurve hours={curve.hours} days={curve.days} shiftStart={prefs.shiftStart} shiftEnd={prefs.shiftEnd} lang={lang} />
+    </main>
+  );
+}

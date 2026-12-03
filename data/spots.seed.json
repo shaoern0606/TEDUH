@@ -1,0 +1,16 @@
+{
+  "_readme": "Candidate petrol stations/surau across Klang Valley preset zones marked tier 'osm' (unchecked). Only mark spots your team has physically checked as tier 'verified' with verified_at.",
+  "spots": [
+    {"name": "Petronas SS2", "lat": 3.1165, "lon": 101.6225, "type": "petrol", "tier": "osm"},
+    {"name": "Shell Jalan Bukit Bintang", "lat": 3.1466, "lon": 101.7105, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Jalan Tun Razak KL", "lat": 3.1545, "lon": 101.7210, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Subang Jaya SS15", "lat": 3.0752, "lon": 101.5882, "type": "petrol", "tier": "osm"},
+    {"name": "Shell Seksyen 7 Shah Alam", "lat": 3.0695, "lon": 101.4885, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Bandar Puteri Puchong", "lat": 3.0252, "lon": 101.6175, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Taman Connaught Cheras", "lat": 3.0815, "lon": 101.7375, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Bangsar", "lat": 3.1302, "lon": 101.6712, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Damansara Utama", "lat": 3.1375, "lon": 101.6225, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Ampang Point", "lat": 3.1578, "lon": 101.7515, "type": "petrol", "tier": "osm"},
+    {"name": "Petronas Bandar Baru Klang", "lat": 3.0558, "lon": 101.4665, "type": "petrol", "tier": "osm"}
+  ]
+}

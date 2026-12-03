@@ -1,0 +1,3 @@
+{"_readme": "One entry per screenshot file in this folder (name/ID cropped). Amounts copied by hand from the screen.",
+ "items": [{"file": "example.jpg", "platform": "foodpanda", "screenTotalRM": 84.6,
+            "rows": [{"time": "12:05", "amountRM": 6.2}]}]}

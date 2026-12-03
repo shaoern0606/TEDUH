@@ -1,0 +1,2 @@
+{"_readme": "One entry per clip recorded with consent at a real pickup spot. intent is one of: bila_rehat, tahap_panas, tempat_teduh, log_rehat, log_minum, tak_sihat.",
+ "items": [{"file": "clip01.webm", "lang": "ms", "said": "bro panas gila, bila boleh rehat?", "intent": "bila_rehat"}]}

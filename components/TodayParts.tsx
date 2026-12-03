@@ -1,0 +1,267 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { t, type StringKey, type UiLang } from "@/lib/i18n";
+import type { Level } from "@/lib/risk";
+import type { TodayPayload } from "@/lib/today";
+import { barHeights, formatRM, restColumn, scaleMarkerPct, sunWord, SCALE_MAX_C } from "@/lib/todayView";
+import { PinIcon, SunIcon, ThermIcon } from "./icons";
+
+export const LEVEL_KEY: Record<Level, StringKey> = { low: "lvlLow", caution: "lvlCaution", high: "lvlHigh", very_high: "lvlVeryHigh" };
+export const LEVEL_COLOR: Record<Level, string> = { low: "#2E9E5B", caution: "#E9B10A", high: "#E2580B", very_high: "#C21F1F" };
+const SUN_KEY = { strong: "sunStrong", moderate: "sunModerate", weak: "sunWeak" } as const;
+const r = (n: number | null) => (n === null ? null : Math.round(n));
+
+export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p: TodayPayload; locationLabel: string; lang?: UiLang; onPickLocation?: () => void }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  const k = p.risk;
+  const level = k.cannotConfirm ? null : k.level;
+  const sun = sunWord(k.solarWm2);
+  const whyKey = `${lang}:${level}:${k.hiC}:${p.plan?.restStart ?? ""}:${p.spot?.name ?? ""}`;
+  const [fetchedWhy, setFetchedWhy] = useState<{ key: string; why: TodayPayload["why"] } | null>(null);
+  const activeWhy = fetchedWhy && fetchedWhy.key === whyKey ? fetchedWhy.why : p.why;
+
+  function openWhy() {
+    sheet.current?.showModal();
+    if (level === null || activeWhy.source === "ilmu") return;
+    fetch("/api/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lang,
+        facts: {
+          level,
+          hiC: k.hiC,
+          tempC: k.tempC,
+          rhPct: k.rhPct,
+          escalationReason: k.reason,
+          restStart: p.plan?.restStart ?? null,
+          restEnd: p.plan?.restEnd ?? null,
+          lossRM: p.plan?.expectedLossRM ?? null,
+          spotName: p.spot?.name ?? null,
+          planReason: (p.plan?.reason as "min_loss_in_high" | "short_high_window" | "max_hi_fallback" | null) ?? null,
+        },
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: TodayPayload["why"] | null) => {
+        if (data && typeof data.text === "string" && data.text.trim()) {
+          setFetchedWhy({ key: whyKey, why: data });
+        }
+      })
+      .catch(() => { /* keep synchronous template explanation */ });
+  }
+
+  return (
+    <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
+      {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">{t("simChip", undefined, lang)}</span>}
+      {level === null ? (
+        <div className="py-2">
+          <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[24px] leading-tight"><ThermIcon size={28} />{t("cannotConfirm", undefined, lang)}</p>
+          <p className="mt-2 text-[15px]">{t("cannotConfirmSub", undefined, lang)}</p>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[30px] leading-none"><ThermIcon size={30} />{t(LEVEL_KEY[level], undefined, lang)}</p>
+            {onPickLocation ? (
+              <button type="button" onClick={onPickLocation} className="flex min-h-12 min-w-0 max-w-[55%] items-center gap-1 whitespace-nowrap rounded-[12px] px-2 text-[13px] font-semibold underline decoration-white/60 underline-offset-2">
+                <PinIcon size={16} />
+                <span className="truncate">{locationLabel}</span>
+              </button>
+            ) : (
+              <p className="flex min-w-0 items-center gap-1 whitespace-nowrap text-[13px] font-semibold"><PinIcon size={16} /><span className="truncate">{locationLabel}</span></p>
+            )}
+          </div>
+          <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike", undefined, lang)}</span></p>
+          <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
+            {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp", undefined, lang)} {r(k.tempC)}°C</li>}
+            {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity", undefined, lang)} {r(k.rhPct)}%</li>}
+            {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun], undefined, lang)}</li>}
+          </ul>
+        </>
+      )}
+      <div className="mt-2 flex items-center gap-2 rounded-[16px] bg-surface/95 p-1.5 pl-3 text-ink">
+        <p className="flex-1 text-[14px] leading-snug">{p.alertLine.text}</p>
+        <button type="button" onClick={openWhy} className="min-h-12 shrink-0 rounded-[14px] bg-teduh px-4 text-[15px] font-bold text-white">{t("why", undefined, lang)}</button>
+      </div>
+      <WhySheet ref={sheet} p={p} why={activeWhy} lang={lang} />
+    </section>
+  );
+}
+
+function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["why"]; ref: React.Ref<HTMLDialogElement>; lang: UiLang }) {
+  const k = p.risk;
+  const level = k.cannotConfirm ? null : k.level;
+  const edges = [26.7, 39.4, 52.1].map((e) => (e / SCALE_MAX_C) * 100);
+  return (
+    <dialog ref={ref} aria-label={t("why", undefined, lang)} className="mt-auto mb-0 w-full max-w-[480px] mx-auto rounded-t-[26px] bg-surface p-5 text-ink">
+      <h2 className="text-[18px] font-bold">{level ? t("whyTitle", { level: t(LEVEL_KEY[level], undefined, lang) }, lang) : t("cannotConfirm", undefined, lang)}</h2>
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1 text-center">
+        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.tempC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("airTemp", undefined, lang)}</span></div>
+        <span aria-hidden="true">+</span>
+        <div className="rounded-[16px] bg-bg p-2"><b className="block text-[20px]">{r(k.rhPct) ?? "–"}%</b><span className="text-[12px] text-ink2">{t("humidity", undefined, lang)}</span></div>
+        <span aria-hidden="true">=</span>
+        <div className="rounded-[16px] bg-teduh-soft p-2"><b className="block text-[20px]">{r(k.hiC) ?? "–"}°C</b><span className="text-[12px] text-ink2">{t("feelsLike", undefined, lang)}</span></div>
+      </div>
+      <div className="relative mt-4 h-3 rounded-full" style={{ background: `linear-gradient(90deg, #2E9E5B ${edges[0]}%, #E9B10A ${edges[0]}% ${edges[1]}%, #E2580B ${edges[1]}% ${edges[2]}%, #C21F1F ${edges[2]}%)` }}>
+        {k.hiC !== null && <span aria-hidden="true" className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded bg-ink" style={{ left: `${scaleMarkerPct(k.hiC)}%` }} />}
+      </div>
+      <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l], undefined, lang)}</li>)}</ul>
+      <p className="mt-3 text-[15px] leading-snug">{why.text}</p>
+      <p className="mt-2 text-[12px] text-ink2">{t(String(why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
+      {level !== null && <p className="mt-1 text-[12px] leading-snug text-ink2">{t("hiLimitation", undefined, lang)}</p>}
+      <form method="dialog" className="mt-4"><button className="min-h-12 w-full rounded-[14px] bg-teduh text-[16px] font-bold text-white">{t("understood", undefined, lang)}</button></form>
+    </dialog>
+  );
+}
+
+export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim: boolean; onSim: () => void; lang?: UiLang }) {
+  const f = p.forecast;
+  const rm = barHeights(f);
+  const hs = rm ?? f.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
+  const col = p.plan ? restColumn(f, p.plan.restStart) : -1;
+  const n = Math.max(1, f.length);
+  return (
+    <section className="mx-3 mt-2 rounded-[18px] bg-surface px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[15px] font-bold">{t("restTitle", undefined, lang)} <span className="text-[12px] font-normal text-ink2">{t("restSub", undefined, lang)}</span></h2>
+        <button type="button" aria-pressed={sim} onClick={onSim} className="-my-2 flex min-h-12 items-center gap-1.5 text-[12px] font-semibold text-ink2">
+          <span aria-hidden="true" className={`relative h-4 w-7 rounded-full ${sim ? "bg-teduh" : "bg-line"}`}><span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white ${sim ? "left-3.5" : "left-0.5"}`} /></span>
+          {t("simToggle", undefined, lang)}
+        </button>
+      </div>
+      {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
+        <>
+          <div className="relative mt-1">
+            {col >= 0 && p.plan && <p className="absolute -top-0.5 text-[12px] font-bold text-teduh" style={{ left: `${(col / n) * 100}%`, transform: col > n / 2 ? "translateX(-60%)" : undefined }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
+            <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
+              {col >= 0 && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#DCEFE6" />}
+              {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
+            </svg>
+          </div>
+          <ul className="flex">
+            {f.map((h, i) => (
+              <li key={h.hour} className={`flex flex-1 flex-col items-center gap-0.5 ${i === col ? "font-bold text-teduh" : "text-ink2"}`}>
+                <span role="img" aria-label={t(LEVEL_KEY[h.level], undefined, lang)} className="h-1.5 w-4/5 rounded-full" style={{ background: LEVEL_COLOR[h.level] }} />
+                <span className="text-[12px]">{h.hour.slice(0, 2)}</span>
+              </li>
+            ))}
+          </ul>
+          {/* earnings CTA consolidated: the empty stats tile links to /pendapatan, so no second link here */}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function Stats({ p, lang = "ms", sim = false, onSim, shiftEnd }: { p: TodayPayload; lang?: UiLang; sim?: boolean; onSim?: () => void; shiftEnd?: string }) {
+  const plan = p.plan;
+  // F4: derive the countdown client-side so it ticks between fetches instead of freezing on a
+  // stale minutesUntil. Hooks must run before the no-plan early return.
+  const [nowTick, setNowTick] = useState(() => mytMinutesNow());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(mytMinutesNow()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  if (!plan) {
+    const shiftOver = p.planState === "shift_over";
+    return (
+      <div className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">
+        <p>{shiftOver ? t("planShiftOver", { end: shiftEnd ?? "" }, lang) : t("noPlan", undefined, lang)}</p>
+        {!sim && onSim && !shiftOver && (
+          <button type="button" onClick={onSim} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">
+            {t("trySimBtn", undefined, lang)}
+          </button>
+        )}
+      </div>
+    );
+  }
+  const restMin = hmToMin(plan.restStart);
+  const liveUntil = restMin - nowTick;
+  const restPassed = liveUntil <= -Math.max(15, 30); // well past the rest window, not just at it
+  const atRest = liveUntil <= 0 && !restPassed;
+  const loss = formatRM(plan.expectedLossRM);
+  const busy = formatRM(plan.busyLossRM);
+  const tile = "rounded-[16px] bg-surface p-2";
+  const big = "block font-[family-name:var(--font-display)] text-[20px] leading-tight";
+  return (
+    <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
+      <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : t("restAt", { time: plan.restStart }, lang)}</span></div>
+      {busy ? (
+        <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy}</b><span className="text-[12px] leading-tight text-ink2">{t("lossBusy", undefined, lang)}</span></div>
+      ) : (
+        // the empty tile itself is the one earnings CTA: whole tile links to /pendapatan
+        <Link href="/pendapatan" className={`${tile} block`}>
+          <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
+          <span className="text-[12px] leading-tight text-ink2">{t("incomeOptionalNote", undefined, lang)}</span>
+        </Link>
+      )}
+      <div className={tile}>
+        <b className={big}>
+          {restPassed ? t("restPassed", undefined, lang) : atRest ? t("restNow", undefined, lang) : t("minUntil", { n: Math.max(0, liveUntil) }, lang)}
+        </b>
+        <span className="text-[12px] leading-tight text-ink2">
+          {restPassed ? t("restPassedLbl", undefined, lang) : atRest ? t("restNowLbl", undefined, lang) : t("minUntilLbl", undefined, lang)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Minutes since MYT midnight right now (device clock, +8 offset applied). */
+function mytMinutesNow(): number {
+  const t = new Date(Date.now() + 8 * 3600_000);
+  return t.getUTCHours() * 60 + t.getUTCMinutes();
+}
+
+function hmToMin(s: string): number {
+  return Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+}
+
+export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload; lang?: UiLang; shiftActive?: boolean }) {
+  const pct = Math.max(0, Math.min(100, Math.round(p.exposure.pct)));
+  const s = p.spot;
+  const level = p.risk.cannotConfirm ? null : p.risk.level;
+  const draining = level === "high" || level === "very_high";
+  const verified = s !== null && s.tier === "verified";
+  const dist = s === null ? "" : s.distanceM < 1000 ? t("distanceM", { n: Math.round(s.distanceM) }, lang) : t("distanceKm", { n: (s.distanceM / 1000).toFixed(1) }, lang);
+  const batteryHint = !shiftActive && !p.simulated
+    ? t("batteryStartHint", undefined, lang)
+    : draining && level
+      ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang)
+      : t("batteryRecharge", undefined, lang);
+  // Words, not numbers: a precise percentage reads like a body measurement, which this heuristic is not.
+  const batteryWord = pct >= 75 ? "batteryOk" : pct >= 50 ? "batteryWarm" : pct >= 25 ? "batteryTired" : "batteryDrained";
+  return (
+    <div className="mx-3 mt-2 grid grid-cols-2 gap-2">
+      <div className="rounded-[18px] bg-surface p-2.5">
+        <h3 className="text-[13px] font-semibold text-ink2">{t("battery", undefined, lang)}</h3>
+        <b className="font-[family-name:var(--font-display)] text-[22px]">{t(batteryWord, undefined, lang)}</b>
+        <div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
+        <p className="mt-1 text-[12px] leading-tight text-ink2">{batteryHint}</p>
+      </div>
+      <div className="rounded-[18px] bg-surface p-2.5">
+        <h3 className="text-[13px] font-semibold text-ink2">{t("nearestSpot", undefined, lang)}</h3>
+        {s === null ? (
+          <><p className="text-[14px] font-semibold leading-tight">{t("noSpot", undefined, lang)}</p><p className="mt-1 text-[12px] leading-tight text-ink2">{t("noSpotSub", undefined, lang)}</p></>
+        ) : (
+          <>
+            <p className="truncate text-[15px] font-bold">{s.name}</p>
+            <p className="flex flex-wrap items-center gap-1 text-[12px] text-ink2">
+              <span>{dist}</span>
+              <span className={`rounded-full px-1.5 font-semibold ${verified ? "bg-teduh-soft text-teduh" : "bg-bg text-ink2"}`}>
+                {verified ? t("verified", undefined, lang) : t("osmTag", undefined, lang)}
+              </span>
+            </p>
+            {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
+            <div className="flex flex-wrap gap-x-3">
+              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openWaze", undefined, lang)}</a>
+              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[13px] font-bold text-teduh underline">{t("openMaps", undefined, lang)}</a>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

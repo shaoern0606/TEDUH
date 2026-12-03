@@ -1,0 +1,4 @@
+policy,income_lost_RM_mean,income_lost_RM_p5,income_lost_RM_p95,min_exposure_index_mean,P(exposure_index_below_20),minutes_working_at_High_plus_mean,P(forced_unplanned_stop)
+A_no_planned_rest,6.18,0.0,23.31,6.6,0.912,221.6,0.835
+B_fixed_1pm,8.59,0.0,25.87,11.4,0.787,203.6,0.709
+C_teduh_rehat_murah,7.04,0.0,24.17,19.0,0.653,199.6,0.537

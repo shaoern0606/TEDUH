@@ -1,0 +1,31 @@
+#!/bin/sh
+# TEDUH secret guard: blocks a commit whose staged additions look like a secret.
+# Enabled with: git config core.hooksPath .githooks
+# Only non-empty assignments are matched, so .env.example (empty values) passes.
+
+staged_env=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env(\.[^/]*)?$' | grep -v '\.env\.example$')
+if [ -n "$staged_env" ]; then
+  echo "pre-commit: refusing to commit env file(s): $staged_env" >&2
+  exit 1
+fi
+
+added=$(git diff --cached -U0 --no-color --diff-filter=ACMR -- . ':(exclude).githooks/pre-commit' | grep '^+' | grep -v '^+++ ')
+fail=0
+
+check() {
+  if printf '%s\n' "$added" | grep -Eiq -- "$1"; then
+    echo "pre-commit: blocked, a staged line looks like $2" >&2
+    fail=1
+  fi
+}
+
+check 'ILMU_API_KEY[[:space:]]*=[[:space:]]*[A-Za-z0-9_+/.-]' 'ILMU_API_KEY=<value>'
+check 'PRIVATE_KEY[[:space:]]*=[[:space:]]*[A-Za-z0-9_+/.-]' 'PRIVATE_KEY=<value>'
+check 'service_role[A-Za-z_]*[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9]' 'a service_role key assignment'
+check 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}' 'a JWT (Supabase key)'
+check '(^|[^A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}' 'an sk- API key'
+
+if [ "$fail" -ne 0 ]; then
+  echo "pre-commit: unstage the secret and commit again." >&2
+fi
+exit $fail

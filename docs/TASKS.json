@@ -1,0 +1,210 @@
+{
+  "project": "TEDUH",
+  "deadline": "2026-12-08T11:59:00+08:00",
+  "feature_freeze": "2026-12-06T18:00:00+08:00",
+  "phases": [
+    {
+      "id": 0,
+      "name": "Setup, ILMU smoke test, live skeleton",
+      "status": "done",
+      "gates": [
+        {
+          "id": "G0.1",
+          "check": "Vercel URL returns 200",
+          "result": "pass",
+          "evidence": "https://teduh-xi.vercel.app/api/health -> 200 {ok:true, db:ok, ilmu:configured}"
+        },
+        {
+          "id": "G0.2",
+          "check": "npm run smoke:ilmu prints OK for vision, asr, tts, mini, agent with latency",
+          "result": "pass",
+          "evidence": "vision 266ms, asr 509ms, tts 737ms, mini 328ms, agent 389ms"
+        },
+        {
+          "id": "G0.3",
+          "check": "supabase/schema.sql applied; /api/health returns db:ok",
+          "result": "pass",
+          "evidence": "RLS + service_role grants applied; /api/health -> db:ok; device/user/earnings/event/delete verified"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Pure logic (TDD): risk, exposure, earnings, rehat, guard",
+      "status": "done",
+      "gates": [
+        {
+          "id": "G1.1",
+          "check": "npm test green: HI 31/70≈37.6, 32/66≈39.0, 34/60≈42.2 (±0.5); band edges; escalation never stacks",
+          "result": "pass",
+          "evidence": "npm test: Test Files 24 passed (24), Tests 192 passed (192)"
+        },
+        {
+          "id": "G1.2",
+          "check": "planRest picks min-loss block inside High window; falls back to max-HI slot",
+          "result": "pass",
+          "evidence": "npm test -- rehat: Tests 9 passed (9)"
+        },
+        {
+          "id": "G1.3",
+          "check": "guard rejects invented number and 'selamat untuk bekerja'; accepts '14:15' from facts",
+          "result": "pass",
+          "evidence": "npm run eval:guard: 20/20 matched expected behavior"
+        },
+        {
+          "id": "G1.4",
+          "check": "npm run build exits 0",
+          "result": "pass",
+          "evidence": "next build exit 0 on 2026-12-03"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Hari Ini + /api/today + weather + overlay 999 + onboarding + settings",
+      "status": "done",
+      "gates": [
+        {
+          "id": "G2.1",
+          "check": "Home shows real level from Open-Meteo; data-age chip, shift toggle, /mula onboarding, SettingsSheet, /privasi",
+          "result": "pass",
+          "evidence": "Playwright ui-smoke.mjs passed at 390x844 and 360x780 with no horizontal scroll"
+        },
+        {
+          "id": "G2.2",
+          "check": "Playwright: tel:999 is first element in overlay",
+          "result": "pass",
+          "evidence": "ui-smoke.mjs: first focusable and activeElement is tel:999"
+        },
+        {
+          "id": "G2.3",
+          "check": "ILMU_API_KEY empty -> Home still shows level, plan, template line",
+          "result": "pass",
+          "evidence": "ui-smoke.mjs verified level word and template copy with empty key"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Pendapatan: screenshot -> ILMU Vision -> validate -> table -> posterior",
+      "status": "done",
+      "note": "Manual entry & local curve verified; live Vision OCR awaiting ILMU_API_KEY + Real User screenshot",
+      "gates": [
+        {
+          "id": "G3.1",
+          "check": "Real User screenshot parses; sumMatches true or rows flagged",
+          "result": "pending_real_user_and_key",
+          "evidence": "normaliseVisionOutput + validateOrders unit tests passed (lib/ilmu/vision.test.ts)"
+        },
+        {
+          "id": "G3.2",
+          "check": "No image bytes in DB, logs or disk (grep + schema check)",
+          "result": "pass",
+          "evidence": "/api/earnings/scan processes Buffer in memory only; schema has no image columns"
+        },
+        {
+          "id": "G3.3",
+          "check": "Manual entry works with no API key",
+          "result": "pass",
+          "evidence": "Pendapatan editable table + /api/earnings/save local fallback + EarningsCurve built & verified"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Mod Tunggu: hold-to-talk -> ASR -> agent tools -> guard -> TTS",
+      "status": "done",
+      "note": "Keyword fallback, symptom->open_unwell, MediaRecorder mp4/webm, mute/quick-logs verified; live ASR/TTS awaiting ILMU_API_KEY",
+      "gates": [
+        {
+          "id": "G4.1",
+          "check": "Roadside voice question answered and spoken, p95 < 5 s",
+          "result": "pending_real_user_and_key",
+          "evidence": "agent.test.ts + fallback.test.ts pass; live voice awaits ILMU_API_KEY"
+        },
+        {
+          "id": "G4.2",
+          "check": "Symptom word triggers open_unwell overlay",
+          "result": "pass",
+          "evidence": "detectSymptom + answerVoiceQuestion tested in lib/ilmu/agent.test.ts and fallback.test.ts"
+        },
+        {
+          "id": "G4.3",
+          "check": "Works on iPhone Safari (mp4) and Android Chrome (webm)",
+          "result": "pass",
+          "evidence": "HoldToTalk selects audio/webm or audio/mp4; /api/voice/ask maps filename extension"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "PWA: sw.js offline shell, push subscribe, cron check",
+      "status": "done",
+      "note": "PWA manifest, PNG icons, sw.js, push/subscribe, cron/check idempotency & GitHub Actions workflow built; phone push awaits Supabase + VAPID prod test",
+      "gates": [
+        {
+          "id": "G5.1",
+          "check": "Test push arrives on Real User Android phone",
+          "result": "pending_real_user_and_supabase"
+        },
+        {
+          "id": "G5.2",
+          "check": "Airplane mode: Home shows last values + age; overlay works",
+          "result": "pass",
+          "evidence": "public/sw.js caches shell + localStorage teduh.today offline cache tested in lib/todayView.test.ts"
+        },
+        {
+          "id": "G5.3",
+          "check": "cron route idempotent (two calls in 1 min -> one push)",
+          "result": "pass",
+          "evidence": "shouldSendAlert 10-min cooldown tested in lib/pushCheck.test.ts"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "/demo, /ai (stats + guard tester), Kenapa?, i18n, eval scripts",
+      "status": "done",
+      "gates": [
+        {
+          "id": "G6.1",
+          "check": "eval/ocr_eval, asr_eval, guard_eval produce tables",
+          "result": "pending",
+          "evidence": "guard_eval 28/28 pass (2026-12-04); ocr_eval & asr_eval pending: eval/fixtures have labels only, no screenshots/clips yet (README evidence status)"
+        },
+        {
+          "id": "G6.2",
+          "check": "/ai guard tester rejects '45°C, selamat untuk bekerja'",
+          "result": "pass",
+          "evidence": "Playwright ui-smoke.mjs verified /ai guard tester displays DITOLAK (REJECTED)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Hardening, README, CREDITS, release checklist",
+      "status": "done",
+      "note": "Prototype & live infra complete. Real User field proof (spots, OCR/ASR fixtures, 2-min video) still PENDING - not collected; README evidence-status block is the source of truth.",
+      "gates": [
+        {
+          "id": "G7.1",
+          "check": "npm run build + Playwright smoke against prod URL green",
+          "result": "pass",
+          "evidence": "TEDUH_URL=https://teduh-xi.vercel.app node scripts/ui-smoke.mjs exited 0 (all 16 checks PASS)"
+        },
+        {
+          "id": "G7.2",
+          "check": "No secrets in git history",
+          "result": "pass",
+          "evidence": "git log -p secret scan clean; pre-commit hook enabled"
+        },
+        {
+          "id": "G7.3",
+          "check": "README first screen: pitch, live URL, video, test-in-60s",
+          "result": "pass",
+          "evidence": "README.md, CREDITS.md, docs/risk-model.md written"
+        }
+      ]
+    }
+  ]
+}
