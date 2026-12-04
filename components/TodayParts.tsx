@@ -141,7 +141,12 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
   // Minute-accurate positions: badge/highlight sit where the rest actually starts, not at the hour bucket.
   const restPos = p.plan ? stripPosition(f, p.plan.restStart) : null;
   const restEndPos = p.plan ? stripPosition(f, p.plan.restEnd) : null;
+  // A flat curve (max-min < 0.5°C, e.g. the noon sim) has no meaningful "peak hour" —
+  // announcing one would be misleading, so the marker and caption are suppressed.
   const peakPos = (() => {
+    if (f.length === 0) return null;
+    const his = f.map((h) => h.hiC);
+    if (Math.max(...his) - Math.min(...his) < 0.5) return null;
     const pk = peakHour(f);
     if (!pk) return null;
     return f.findIndex((h) => Math.round(h.hiC) === pk.temp);
