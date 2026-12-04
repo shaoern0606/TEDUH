@@ -56,10 +56,10 @@ export default function DemoPage() {
   const [payload, setPayload] = useState<TodayPayload | null>(null);
   // Judge scenarios: one tap switches the whole app state (weather curve + plan + labels).
   const SCENARIOS = [
-    { id: "noon", chip: "🔥 Lunch Rush", script: "1pm, Danger 42°C. Rest at the cheap window costs RM3 — not RM20." },
-    { id: "rain", chip: "🌧️ Rain Relief", script: "Rain came at 2pm — watch the risk drop and urgency soften." },
-    { id: "extreme", chip: "🆕 New Rider", script: "Same day, new rider — TEDUH escalates a full level." },
-    { id: "night", chip: "🌙 Night Shift", script: "Night is Low heat — no rest nagging. It stays quiet." },
+    { id: "noon", icon: "🔥", label: "Lunch Rush", script: "1pm, Danger 42°C. Rest at the cheap window costs RM3 — not RM20." },
+    { id: "rain", icon: "🌧️", label: "Rain", script: "Rain came at 2pm — watch the risk drop and urgency soften." },
+    { id: "extreme", icon: "🆕", label: "New Rider", script: "Same day, new rider — TEDUH escalates a full level." },
+    { id: "night", icon: "🌙", label: "Night", script: "Night is Low heat — no rest nagging. It stays quiet." },
   ] as const;
   const [scenario, setScenario] = useState<(typeof SCENARIOS)[number]["id"]>("noon");
 
@@ -105,16 +105,17 @@ export default function DemoPage() {
       </div>
 
       {/* Judge scenario picker — one tap switches the whole simulated state */}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Scenarios">
+      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Scenarios">
         {SCENARIOS.map((sc) => (
           <button
             key={sc.id}
             type="button"
             aria-pressed={scenario === sc.id}
             onClick={() => setScenario(sc.id)}
-            className={`min-h-11 rounded-[14px] border px-3 text-[13px] font-bold ${scenario === sc.id ? "border-teduh bg-teduh text-white" : "border-line bg-surface text-ink"}`}
+            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[12px] border px-1 text-[12px] font-bold leading-tight ${scenario === sc.id ? "border-teduh bg-teduh text-white" : "border-line bg-surface text-ink"}`}
           >
-            {sc.chip}
+            <span aria-hidden="true" className="text-[16px]">{sc.icon}</span>
+            {sc.label}
           </button>
         ))}
       </div>
