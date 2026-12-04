@@ -31,6 +31,7 @@ export default function MapPage() {
   const [mode, setMode] = useState<"map" | "list">("list");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [src, setSrc] = useState<string>("");
   const mapDiv = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRefs = useRef<Marker[]>([]);
@@ -40,11 +41,17 @@ export default function MapPage() {
     (async () => {
       let c: { lat: number; lon: number } | null = null;
       const gps = await getLiveCoords();
-      c = gps.ok ? { lat: gps.lat, lon: gps.lon } : readAreaCoords(prefs.area);
-      if (!c) {
-        // No GPS and no saved area: fall back to the default service area so the page is
-        // never blank — PJ coords, with a note that these are PJ spots, not the rider's.
-        c = { lat: 3.1073, lon: 101.6067 };
+      if (gps.ok) {
+        c = { lat: gps.lat, lon: gps.lon };
+        setSrc(`GPS ${c.lat.toFixed(3)},${c.lon.toFixed(3)}`);
+      } else {
+        c = readAreaCoords(prefs.area);
+        if (c) {
+          setSrc(`area ${prefs.area}`);
+        } else {
+          c = { lat: 3.1073, lon: 101.6067 };
+          setSrc(`default PJ (gps: ${gps.reason})`);
+        }
       }
       setRider(c);
       try {
@@ -52,6 +59,7 @@ export default function MapPage() {
         if (!res.ok) throw new Error();
         const d = (await res.json()) as { spots: SpotPin[] };
         setSpots(d.spots);
+        setSrc((s0) => `${s0} → ${d.spots.length} spots`);
         setErr(null);
       } catch {
         setErr("network");
@@ -97,6 +105,7 @@ export default function MapPage() {
 
   return (
     <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
+      <p className="text-[11px] text-ink2" role="status">{loading ? t("loading", undefined, lang) + "…" : src}</p>
       <header className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</Link>
