@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { authHeaders } from "@/lib/deviceToken";
-import { posterior, validateOrders, type HourlyRow, type HourPosterior } from "@/lib/earnings";
+import { normaliseTime, posterior, validateOrders, type HourlyRow, type HourPosterior } from "@/lib/earnings";
 import { t } from "@/lib/i18n";
 import { compressImageToJpeg } from "@/lib/imageCompress";
 import { formatRM } from "@/lib/todayView";
@@ -96,7 +96,9 @@ export default function PendapatanPage() {
       setScreenTotalRM(typeof data.screenTotalRM === "number" ? data.screenTotalRM : null);
       const parsed: EditableRow[] = data.rows.map((r: { time?: string; amountRM?: number; lowConfidence?: boolean }) => ({
         id: nextId(),
-        time: String(r.time ?? ""),
+        // Convert printed 12-hour times ("11:10 PM") to 24-hour immediately — the table shows
+        // strict HH:MM, so riders never see red rows for a format the app already understands.
+        time: normaliseTime(String(r.time ?? "")) ?? String(r.time ?? ""),
         amountRM: Number.isFinite(Number(r.amountRM)) ? Number(r.amountRM).toFixed(2) : "",
         lowConfidence: Boolean(r.lowConfidence),
       }));
