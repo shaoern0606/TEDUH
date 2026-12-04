@@ -322,6 +322,8 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
     : draining && level
       ? t("batteryDrain", { level: t(LEVEL_KEY[level], undefined, lang) }, lang)
       : t("batteryRecharge", undefined, lang);
+  // One-line explainer so the tile is self-explanatory: what the meter is, and how it moves.
+  const batterySub = t("batterySub", undefined, lang);
   // Words, not numbers: a precise percentage reads like a body measurement, which this heuristic is not.
   const batteryWord = pct >= 75 ? "batteryOk" : pct >= 50 ? "batteryWarm" : pct >= 25 ? "batteryTired" : "batteryDrained";
   return (
@@ -330,7 +332,8 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
         <h3 className="text-[13px] font-semibold text-ink2">{t("battery", undefined, lang)}</h3>
         <b className="font-[family-name:var(--font-display)] text-[22px]">{t(batteryWord, undefined, lang)}</b>
         <div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
-        <p className="mt-1 text-[12px] leading-tight text-ink2">{batteryHint}</p>
+        <p className="mt-1 text-[12px] font-semibold leading-tight">{batteryHint}</p>
+        <p className="mt-0.5 text-[11px] leading-tight text-ink2">{batterySub}</p>
       </div>
       <div className="relative rounded-[18px] bg-surface p-2.5">
         <h3 className="pr-24 text-[13px] font-semibold text-ink2">{t("nearestSpot", undefined, lang)}</h3>

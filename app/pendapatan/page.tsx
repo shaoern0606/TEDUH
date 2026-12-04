@@ -271,15 +271,9 @@ export default function PendapatanPage() {
       )}
 
       {rows.length === 0 && (
-        <>
-          <section className="rounded-[18px] bg-surface p-3.5">
-            <h2 className="text-[15px] font-bold">{t("earningsWhyTitle", undefined, lang)}</h2>
-            <p className="mt-1 text-[13px] leading-snug text-ink2">{t("earningsWhyBody", undefined, lang)}</p>
-          </section>
-          <button type="button" onClick={addRow} className="min-h-12 w-full rounded-[14px] border border-line bg-surface font-semibold text-teduh">
-            {t("addManualRow", undefined, lang)}
-          </button>
-        </>
+        <button type="button" onClick={addRow} className="min-h-12 w-full rounded-[14px] border border-line bg-surface font-semibold text-teduh">
+          {t("addManualRow", undefined, lang)}
+        </button>
       )}
 
       <EarningsCurve hours={curve.hours} days={curve.days} shiftStart={prefs.shiftStart} shiftEnd={prefs.shiftEnd} lang={lang} />
