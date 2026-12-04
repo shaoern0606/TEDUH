@@ -129,7 +129,7 @@ export default function MapPage() {
 
       {!loading && err !== "network" && spots !== null && list.length === 0 && (
         <p className="rounded-[14px] bg-surface px-3 py-3 text-[14px] text-ink2">
-          {t("noSpot", undefined, lang)} {t("noSpotSub", undefined, lang)}
+          {t("spotsEmpty", undefined, lang)}
         </p>
       )}
 

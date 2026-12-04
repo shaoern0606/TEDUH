@@ -52,10 +52,10 @@ export async function findNearbyOsmSpots(lat: number, lon: number): Promise<Spot
   if (hit && hit.expiresAt > Date.now()) return hit.value;
 
   const query = `[out:json][timeout:3];(
-    nwr["amenity"="fuel"]["name"](around:2500,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["shop"="convenience"]["name"](around:2000,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["amenity"="place_of_worship"]["religion"="muslim"]["name"](around:2000,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["amenity"~"^(fast_food|cafe)$"]["name"](around:1500,${lat.toFixed(4)},${lon.toFixed(4)});
+    nwr["amenity"="fuel"]["name"](around:5000,${lat.toFixed(4)},${lon.toFixed(4)});
+    nwr["shop"="convenience"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
+    nwr["amenity"="place_of_worship"]["religion"="muslim"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
+    nwr["amenity"~"^(fast_food|cafe)$"]["name"](around:3000,${lat.toFixed(4)},${lon.toFixed(4)});
   );out center 25;`;
 
   try {
