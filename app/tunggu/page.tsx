@@ -110,15 +110,30 @@ export default function TungguPage() {
     try { localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
   }
 
-  const resting = restInProgressMin() !== null;
+  // Rest state is read AFTER mount: localStorage isn't available during SSR, so reading it
+  // during render caused a hydration mismatch (server "Rested" vs client "End rest · 8m").
+  const [resting, setResting] = useState(false);
+  const [restMinShown, setRestMinShown] = useState(0);
+  useEffect(() => {
+    setResting(restInProgressMin() !== null);
+  }, []);
+  // keep the visible minute counter ticking while a rest is in progress
+  useEffect(() => {
+    if (!resting) return;
+    const id = setInterval(() => setRestMinShown(restInProgressMin() ?? 0), 30_000);
+    return () => clearInterval(id);
+  }, [resting]);
 
   /** Toggle: start a rest session, or end it and credit the actual minutes. */
   function toggleRest(): number | null {
     if (resting) {
       const mins = endRest();
+      setResting(false);
       return mins; // null = accidental tap (<1 min): session discarded
     }
     startRest();
+    setResting(true);
+    setRestMinShown(0);
     return -1; // just started
   }
 
@@ -280,7 +295,7 @@ export default function TungguPage() {
           {mute ? t("unmute", undefined, lang) : t("mute", undefined, lang)}
         </button>
         <button type="button" onClick={() => void quickLog("rest")} className={`min-h-12 rounded-[14px] px-2 text-[14px] font-semibold ${resting ? "border border-[#E9B10A] bg-[#E9B10A]/20" : "border border-white/25 bg-white/10"}`}>
-          {resting ? `${t("restEndBtn", undefined, lang)} · ${restInProgressMin() ?? 0}m` : t("rested", undefined, lang)}
+          {resting ? `${t("restEndBtn", undefined, lang)} · ${restMinShown}m` : t("rested", undefined, lang)}
         </button>
       </div>
 
