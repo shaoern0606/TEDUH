@@ -207,7 +207,7 @@ export default function HariIni() {
       {view?.offline && <p role="status" className="mx-3 mb-2 rounded-[14px] bg-line px-3 py-2 text-[13px] font-semibold">{t("offlineBanner", undefined, lang)}</p>}
       {p ? (
         <>
-          <div className="px-3"><RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} /></div>
+          <RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} />
           <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
           <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} shiftEnd={prefs.shiftEnd} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
