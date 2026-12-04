@@ -158,7 +158,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
       {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
-            {col >= 0 && p.plan && restPos !== null && <p className="absolute -top-0.5 text-[12px] font-bold whitespace-nowrap text-teduh" style={{ left: `${restPos * 100}%`, transform: `translateX(${restPos > 0.85 ? -100 : restPos > 0.6 ? -60 : 0}%)` }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
+            {col >= 0 && p.plan && restPos !== null && <p className="absolute -top-0.5 text-[12px] font-bold whitespace-nowrap text-teduh" style={{ left: `${restPos * 100}%`, transform: restPos > 0.85 ? "translateX(-100%)" : restPos > 0.6 ? "translateX(-50%)" : undefined }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && restPos !== null && restEndPos !== null && <rect x={restPos * n * 10} y={0} width={Math.max(6, (restEndPos - restPos) * n * 10)} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
@@ -173,6 +173,10 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                     <circle cx={peakPos * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[peakPos].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />
                   </g>
                 );
+              })()}
+              {(() => {
+                if (restPos === null) return null;
+                return <line x1={restPos * n * 10} y1={0} x2={restPos * n * 10} y2={50} stroke="#0E6B4E" strokeWidth={1.5} opacity={0.9} />;
               })()}
               {(() => {
                 // "now" marker: MYT minutes from the payload, positioned inside the first-to-last-hour span
