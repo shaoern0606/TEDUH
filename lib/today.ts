@@ -166,7 +166,7 @@ export type TodayPayload = {
   planState: "shift_over" | "no_shift" | null;
   /** MYT minutes since midnight at payload build time; anchors the "now" marker in the strip. */
   nowMin: number;
-  exposure: { pct: number; label: "heuristic"; creditedRestMin?: number };
+  exposure: { pct: number; label: "heuristic"; creditedRestMin?: number; heatDrainedPct?: number; ridingMin?: number };
   spot: NearestSpot | null;
   alertLine: Phrased;
   why: Phrased;
@@ -341,6 +341,9 @@ export async function buildToday(
     });
   }
   const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, restIdx).at(-1) ?? 100) : 100;
+  // Actual % drained by heat so far (replay WITHOUT rest recharge): cause for the tile narrative.
+  const drainedPct = past.length ? (projectExposure(100, past, SLOT_MIN, new Set()).at(-1) ?? 100) : 100;
+  const heatDrainedPct = Math.max(0, Math.round(100 - drainedPct));
   // Post-rest feedback: the actual credited recharge so the tile can say cause + effect.
   const restCreditedMin = q.restedActualMin ?? null;
 
@@ -404,7 +407,7 @@ export async function buildToday(
     contextAfter,
     plan,
     planState: plan ? null : noFutureSlots || shiftSoonOver ? "shift_over" : slots.length === 0 ? "no_shift" : null,
-    exposure: { pct: Math.round(exposurePct), label: "heuristic", ...(restCreditedMin ? { creditedRestMin: restCreditedMin } : {}) },
+    exposure: { pct: Math.round(exposurePct), label: "heuristic", ...(restCreditedMin ? { creditedRestMin: restCreditedMin } : {}), ...(q.activeFromMin !== undefined ? { heatDrainedPct, ridingMin: Math.max(0, Math.min(nowMin, 1440) - q.activeFromMin) } : {}) },
     spot,
     alertLine,
     why,

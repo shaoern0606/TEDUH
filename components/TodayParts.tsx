@@ -339,7 +339,16 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
         <b className="font-[family-name:var(--font-display)] text-[22px]">{t(batteryWord, undefined, lang)}</b>
         <div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
         <p className="mt-1 text-[12px] font-semibold leading-tight">{batteryHintFinal}</p>
-        <p className="mt-0.5 text-[11px] leading-tight text-ink2">{batterySub}</p>
+        <p className="mt-0.5 text-[11px] leading-tight text-ink2">
+          {(() => {
+            // Audit line when a shift is active: minutes ridden + % drained + which level did it.
+            const drained = p.exposure.heatDrainedPct;
+            const ride = p.exposure.ridingMin;
+            if (drained === undefined || ride === undefined || p.simulated) return batterySub;
+            const worst = draining ? (level ?? "caution") : "caution";
+            return t("batteryAudited", { ride, drained, level: t(LEVEL_KEY[worst as keyof typeof LEVEL_KEY], undefined, lang) }, lang);
+          })()}
+        </p>
       </div>
       <div className="rounded-[18px] bg-surface p-2.5">
         <div className="flex items-start justify-between gap-2">
