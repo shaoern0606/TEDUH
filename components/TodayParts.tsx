@@ -192,8 +192,8 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 );
               })()}
             </div>
-            <svg viewBox={`-4 0 ${n * 10 + 8} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
-              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#E7F1E7" />}
+            <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
+              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#E7F1E7" opacity={0.85} />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
                 points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
@@ -204,7 +204,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 return <circle cx={peakPos * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[peakPos].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />;
               })()}
               {(() => {
-                if (restPos !== null && restPos < 0.97)
+                if (restPos !== null && restPos < 0.97 && Math.floor(restPos * n) !== col)
                   return <line x1={restPos * n * 10} y1={0} x2={restPos * n * 10} y2={50} stroke="#0E6B4E" strokeWidth={1.5} opacity={0.9} />;
                 return null;
               })()}
