@@ -124,6 +124,24 @@ export default function PendapatanPage() {
 
   const orderRows = rows.map((r) => ({ time: r.time.trim(), amountRM: Number(r.amountRM) }));
   const check = validateOrders(orderRows, screenTotalRM ?? undefined);
+  // Smart mismatch hint: when the screen total differs by a small amount, find the single row
+  // that, adjusted by the difference, would make the sum match — that row is the likely OCR misread.
+  const diffHint = (() => {
+    if (screenTotalRM === null || !Number.isFinite(screenTotalRM)) return null;
+    const diffSen = Math.round(screenTotalRM * 100) - Math.round(check.sumRM * 100);
+    if (diffSen === 0 || Math.abs(diffSen) > 500) return null;
+    for (let i = 0; i < orderRows.length; i++) {
+      const a = orderRows[i].amountRM;
+      if (!Number.isFinite(a)) continue;
+      const adjusted = a + diffSen / 100;
+      if (adjusted < 1 || adjusted > 100) continue;
+      const others = orderRows.filter((_, j) => j !== i).reduce((s2, r2) => s2 + (Number.isFinite(r2.amountRM) ? Math.round(r2.amountRM * 100) : 0), 0);
+      if (others + Math.round(adjusted * 100) === Math.round(screenTotalRM * 100)) {
+        return { index: i, amount: (Math.round(adjusted * 100) / 100).toFixed(2), diff: `RM${(Math.abs(diffSen) / 100).toFixed(2)}` };
+      }
+    }
+    return null;
+  })();
 
   async function saveAll() {
     if (rows.length === 0 || check.errors.length > 0) return;
@@ -214,9 +232,27 @@ export default function PendapatanPage() {
           </p>
 
           {check.errors.length > 0 && (
-            <p role="alert" className="text-[13px] font-semibold text-[#C21F1F]">{t("invalidRowsHint", undefined, lang)}</p>
+            <div role="alert" className="text-[13px] font-semibold text-[#C21F1F]">
+              <p>{t("invalidRowsHint", undefined, lang)}</p>
+              <ul className="mt-1 list-disc pl-4 font-normal">
+                {check.errors.slice(0, 5).map((e) => (
+                  <li key={`${e.index}-${e.field}`}>
+                    {t("tableRow", undefined, lang)} #{e.index + 1}: {e.field === "time" ? t("timeCol", undefined, lang) : t("rmCol", undefined, lang)}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
+          {diffHint && check.errors.length === 0 && (
+            <button
+              type="button"
+              onClick={() => updateRow(rows[diffHint.index].id, "amountRM", diffHint.amount)}
+              className="min-h-12 w-full rounded-[14px] border border-teduh bg-teduh-soft px-3 text-[13px] font-bold text-teduh"
+            >
+              {t("diffHint", { diff: diffHint.diff, row: diffHint.index + 1, amount: diffHint.amount }, lang)}
+            </button>
+          )}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={addRow} className="min-h-12 rounded-[14px] border border-line bg-bg font-semibold text-ink">
               {t("addManualRow", undefined, lang)}
