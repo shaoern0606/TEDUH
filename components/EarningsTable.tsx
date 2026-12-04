@@ -22,8 +22,15 @@ export function EarningsTable({
 }) {
   /** Riders type "1205" or "12:05"; normalise keystrokes into HH:MM so no colon key is needed. */
   const onTime = (id: string, raw: string) => {
-    const digits = raw.replace(/\D/g, "").slice(0, 4);
-    const time = digits.length >= 3 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+    // Accept an optional trailing p/a marker: "1105p" → 23:05, "705a" → 07:05.
+    const m = /^(\d{1,2})(\d{2})?\s*([ap])?$/i.exec(raw.replace(/[\s.:]/g, ""));
+    if (!m) return;
+    let h = Number(m[1]);
+    const min = m[2] ?? "00";
+    const ap = m[3]?.toLowerCase();
+    if (ap === "p" && h !== 12) h += 12;
+    if (ap === "a" && h === 12) h = 0;
+    const time = `${String(h).padStart(2, "0")}:${min}`;
     onChange(id, "time", time);
   };
 

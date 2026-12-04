@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hourlyTotals, isValidTime, posterior, validateOrders } from "./earnings";
+import { hourlyTotals, isValidTime, normaliseTime, posterior, validateOrders } from "./earnings";
 
 describe("isValidTime (HH:MM, one day)", () => {
   it.each([
@@ -131,5 +131,25 @@ describe("posterior (Gamma-Poisson, α0=2, β0=1)", () => {
     expect(p.hours[12]).toMatchObject({ beta: 2 });
     expect(p.hours[18]).toMatchObject({ beta: 2 });
     expect(p.hours[10]).toMatchObject({ beta: 1, rmPerHour: null });
+  });
+});
+
+describe("normaliseTime", () => {
+  it("converts 12-hour PM to 24-hour", () => {
+    expect(normaliseTime("11:10 PM")).toBe("23:10");
+    expect(normaliseTime("9:05pm")).toBe("21:05");
+    expect(normaliseTime("12:45 AM")).toBe("00:45");
+    expect(normaliseTime("12:00pm")).toBe("12:00");
+    expect(normaliseTime("12:00am")).toBe("00:00");
+  });
+  it("passes 24-hour times through", () => {
+    expect(normaliseTime("23:10")).toBe("23:10");
+    expect(normaliseTime("12:05")).toBe("12:05");
+    expect(normaliseTime("2310")).toBe("23:10");
+  });
+  it("rejects garbage and impossible times", () => {
+    expect(normaliseTime("abc")).toBeNull();
+    expect(normaliseTime("25:00")).toBeNull();
+    expect(normaliseTime("13:00 PM")).toBeNull();
   });
 });

@@ -26,6 +26,29 @@ export function isValidTime(s: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 }
 
+/**
+ * Normalises a time as printed on rider screenshots into strict HH:MM (24 h):
+ * 12-hour forms ("11:10 PM", "12:45 am", "11.10pm"), missing colons ("2310"),
+ * and stray whitespace are all accepted; anything unparseable returns null.
+ */
+export function normaliseTime(raw: string): string | null {
+  // "11:10pm", "11:10 P.M." and "11:10 pm" must all register the AM/PM marker.
+  const t = raw.trim().toUpperCase().replace(/\./g, "").replace(/\s+/g, " ");
+  const ampm = /(\d)\s?(AM|PM)\b/.exec(t)?.[2] as "AM" | "PM" | undefined;
+  const m = /(\d{1,2})[\.:时点h]?(\d{2})?/.exec(t);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = m[2] !== undefined ? Number(m[2]) : 0;
+  if (min > 59 || m[2] === undefined) return null;
+  if (ampm) {
+    if (h < 1 || h > 12) return null;
+    if (ampm === "PM" && h !== 12) h += 12;
+    if (ampm === "AM" && h === 12) h = 0;
+  }
+  if (h > 23) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
 function amountError(a: number): string | null {
   if (!Number.isFinite(a)) return "not_a_number";
   if (a < AMOUNT_MIN_RM || a > AMOUNT_MAX_RM) return "out_of_range";
@@ -38,7 +61,9 @@ export function validateOrders(rows: readonly OrderRow[], screenTotalRM?: number
   const errors: OrderError[] = [];
   let sumSen = 0;
   rows.forEach((r, index) => {
-    if (!isValidTime(r.time)) errors.push({ index, field: "time", reason: "not_hh_mm" });
+    const normalised = normaliseTime(r.time);
+    if (normalised !== null) r = { ...r, time: normalised };
+    if (normalised === null || !isValidTime(normalised)) errors.push({ index, field: "time", reason: "not_hh_mm" });
     const e = amountError(r.amountRM);
     if (e) errors.push({ index, field: "amountRM", reason: e });
     if (Number.isFinite(r.amountRM)) sumSen += toSen(r.amountRM);
@@ -52,7 +77,8 @@ export function validateOrders(rows: readonly OrderRow[], screenTotalRM?: number
 export function hourlyTotals(rows: readonly OrderRow[]): { hour: number; orders: number; rm: number }[] {
   const byHour = new Map<number, { orders: number; sen: number }>();
   for (const r of rows) {
-    const hour = Number(r.time.slice(0, 2));
+    const n = normaliseTime(r.time) ?? r.time;
+    const hour = Number(n.slice(0, 2));
     const cur = byHour.get(hour) ?? { orders: 0, sen: 0 };
     byHour.set(hour, { orders: cur.orders + 1, sen: cur.sen + toSen(r.amountRM) });
   }
