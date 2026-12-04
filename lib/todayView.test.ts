@@ -149,7 +149,7 @@ describe("peakHour", () => {
   it("regression: rounded temp must remain findable by the render path", () => {
     const pk = peakHour([hot("10:00", 25.3), hot("11:00", 26.7)]);
     expect(pk).toEqual({ temp: 27, time: "11:00" });
-    const pi = [25.3, 26.7].findIndex((h) => Math.round(h) === pk.temp);
+    const pi = [25.3, 26.7].findIndex((h) => Math.round(h) === (pk?.temp ?? -1));
     expect(pi).toBe(1);
   });
   it("null on empty forecast", () => {
