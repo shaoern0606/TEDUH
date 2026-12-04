@@ -56,7 +56,7 @@ export default function TungguPage() {
       restedMin = rest?.minutes ?? null;
     } catch { /* ignore */ }
     try {
-      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: false, prefs, activeFrom, restedAt, restedMin }), { cache: "no-store", headers: authHeaders() });
+      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: prefs.demoMode, prefs, activeFrom, restedAt, restedMin }), { cache: "no-store", headers: authHeaders() });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);

@@ -11,6 +11,8 @@ export type Prefs = {
   restMin: 15 | 20 | 30;
   voice: "female" | "male";
   notify: boolean;
+  /** Demo mode: simulated noon weather across all tabs (judge preview). */
+  demoMode: boolean;
 };
 
 export const PREFS_KEY = "teduh.prefs";
@@ -25,6 +27,7 @@ export const DEFAULT_PREFS: Prefs = {
   restMin: 30,
   voice: "female",
   notify: false,
+  demoMode: false,
 };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -51,11 +54,13 @@ export function parsePrefs(raw: string | null): Prefs | null {
     !oneOf(o.experience, ["new", "mid", "exp"] as const) ||
     !oneOf(o.restMin, [15, 20, 30] as const) ||
     !oneOf(o.voice, ["female", "male"] as const) ||
-    typeof o.notify !== "boolean"
+    typeof o.notify !== "boolean" ||
+    typeof o.demoMode !== "boolean"
   ) return null;
   return {
     lang: o.lang, area, useGps: o.useGps, shiftStart: o.shiftStart, shiftEnd: o.shiftEnd,
     experience: o.experience, restMin: o.restMin, voice: o.voice, notify: o.notify,
+    demoMode: o.demoMode,
   };
 }
 

@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { authHeaders } from "@/lib/deviceToken";
 import { t } from "@/lib/i18n";
 import { posterior, type HourlyRow } from "@/lib/earnings";
 import { planRest, type Slot } from "@/lib/rehat";
@@ -55,11 +54,6 @@ export default function DemoPage() {
   const { prefs } = usePrefs();
   const lang = prefs.lang;
   const [payload, setPayload] = useState<TodayPayload | null>(null);
-  const [pushPreview, setPushPreview] = useState(false);
-  const [voiceOut, setVoiceOut] = useState<{ transcript: string; replyText: string; source: string; toolTrace: { tool: string }[] } | null>(null);
-  const [ocrOut, setOcrOut] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-
   // Judge scenarios: one tap switches the whole app state (weather curve + plan + labels).
   const SCENARIOS = [
     { id: "noon", chip: "🔥 Lunch Rush", script: "1pm, Danger 42°C. Rest at the cheap window costs RM3 — not RM20." },
@@ -80,55 +74,7 @@ export default function DemoPage() {
       .catch(() => null);
   }, [lang, scenario]);
 
-  async function runSampleVoice() {
-    setBusy("voice");
-    try {
-      const res = await fetch("/api/voice/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ text: "bro panas gila, bila boleh rehat?", lang: "ms", mute: true }),
-      });
-      const d = await res.json().catch(() => null);
-      if (d) setVoiceOut(d);
-    } finally {
-      setBusy(null);
-    }
-  }
 
-  async function runSampleScreenshot() {
-    setBusy("ocr");
-    try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 640;
-      canvas.height = 420;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.fillStyle = "#FFFFFF";
-        ctx.fillRect(0, 0, 640, 420);
-        ctx.fillStyle = "#111111";
-        ctx.font = "bold 24px sans-serif";
-        ctx.fillText("Foodpanda Earnings · SIMULASI", 32, 48);
-        ctx.font = "20px monospace";
-        ctx.fillText("12:05   RM 6.20", 32, 110);
-        ctx.fillText("12:31   RM 5.40", 32, 150);
-        ctx.fillText("14:10   RM 4.80", 32, 190);
-        ctx.fillText("Total   RM 16.40", 32, 250);
-      }
-      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.85));
-      if (!blob) return;
-      const fd = new FormData();
-      fd.append("image", blob, "simulasi.jpg");
-      const res = await fetch("/api/earnings/scan", { method: "POST", headers: authHeaders(), body: fd });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d) {
-        setOcrOut(`ILMU Vision (${d.model}): ${d.rows?.length ?? 0} rows · Sum RM${d.sumRM?.toFixed?.(2) ?? d.sumRM} · sumMatches=${String(d.sumMatches)}`);
-      } else {
-        setOcrOut(`No AI key (${d?.error ?? "offline"}): synthetic sample 12:05 RM6.20, 12:31 RM5.40, 14:10 RM4.80 (Sum RM16.40).`);
-      }
-    } finally {
-      setBusy(null);
-    }
-  }
 
   const { post, plan } = linkedPlan();
 
@@ -207,36 +153,7 @@ export default function DemoPage() {
         <EarningsCurve hours={post.hours} days={post.days} shiftStart="10:00" shiftEnd="21:00" lang={lang} />
       </section>
 
-      <section className="space-y-2 rounded-[18px] bg-surface p-4">
-        <h2 className="text-[16px] font-bold">{t("demoLiveTitle", undefined, lang)}</h2>
-        <div className="grid grid-cols-1 gap-2">
-          <button type="button" disabled={busy !== null} onClick={() => void runSampleVoice()} className="min-h-12 rounded-[14px] bg-teduh px-3 font-bold text-white">
-            {busy === "voice" ? t("demoVoiceBusy", undefined, lang) : t("demoVoiceBtn", undefined, lang)}
-          </button>
-          <button type="button" disabled={busy !== null} onClick={() => void runSampleScreenshot()} className="min-h-12 rounded-[14px] border border-teduh bg-bg px-3 font-bold text-teduh">
-            {busy === "ocr" ? t("demoOcrBusy", undefined, lang) : t("demoOcrBtn", undefined, lang)}
-          </button>
-          <button type="button" onClick={() => setPushPreview((v) => !v)} className="min-h-12 rounded-[14px] border border-line bg-bg px-3 font-semibold">
-            {t("demoPushBtn", undefined, lang)}
-          </button>
-        </div>
 
-        {pushPreview && (
-          <div className="rounded-[14px] border border-[#E2580B] bg-[#FFF4CC] p-3 text-[14px]">
-            {t("demoPushBody", undefined, lang)}
-          </div>
-        )}
-
-        {voiceOut && (
-          <div className="rounded-[14px] bg-bg p-3 text-[14px]">
-            <p><b>Q:</b> {voiceOut.transcript}</p>
-            <p className="mt-1"><b>A ({voiceOut.source}):</b> {voiceOut.replyText}</p>
-            <p className="mt-1 text-[12px] text-ink2">Tools: {voiceOut.toolTrace.map((x) => x.tool).join(", ") || "none"}</p>
-          </div>
-        )}
-
-        {ocrOut && <p className="rounded-[14px] bg-bg p-3 text-[14px]">{ocrOut}</p>}
-      </section>
 
       <div className="flex justify-between text-[14px] font-semibold text-teduh">
         <Link href="/ai" className="underline">{t("demoLinkAi", undefined, lang)}</Link>

@@ -21,13 +21,6 @@ export type LocationMatch = {
   lon: number;
 };
 
-function mapOsmType(tags: Record<string, string | undefined>): SpotType {
-  if (tags.amenity === "fuel") return "petrol";
-  if (tags.shop === "convenience") return "convenience";
-  if (tags.amenity === "place_of_worship") return "surau";
-  if (tags.amenity === "fast_food" || tags.amenity === "cafe") return "food";
-  return "other";
-}
 
 function setBounded<T>(map: Map<string, T>, key: string, value: T, max = 250) {
   if (map.size >= max) map.clear();

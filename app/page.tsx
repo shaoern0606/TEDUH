@@ -38,7 +38,11 @@ export default function HariIni() {
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
   const [gpsWarn, setGpsWarn] = useState(false);
-  const [sim, setSim] = useState(false);
+  const sim = prefs.demoMode; // demo toggle lives in prefs — one switch for all tabs
+  const setSim = (v: boolean | ((s: boolean) => boolean)) => {
+    const next = typeof v === "function" ? v(sim) : v;
+    updatePrefs({ ...prefs, demoMode: next });
+  };
   const [shiftStart, setShiftStart] = useState<string | null>(null);
   const coords = useRef<Coords | undefined>(undefined);
   const lastLoadAt = useRef<number>(0);
@@ -170,6 +174,14 @@ export default function HariIni() {
     <main className="pb-2">
       <header className="flex items-center gap-2 px-3 py-1">
         <span className="flex items-center gap-1.5 text-teduh"><AwningIcon size={26} /><span className="font-[family-name:var(--font-display)] text-[20px]">{t("appName", undefined, lang)}</span></span>
+        <button
+          type="button"
+          aria-pressed={sim}
+          onClick={() => setSim(!sim)}
+          className={`min-h-9 rounded-full px-3 text-[12px] font-bold ${sim ? "bg-[#FFF4CC] text-[#0F2A23]" : "bg-surface text-ink2 border border-line"}`}
+        >
+          {sim ? t("demoOn", undefined, lang) : t("demoOff", undefined, lang)}
+        </button>
         <span className="ml-auto">{p && <DataAgeChip ageMin={view?.ageMin ?? null} stale={stale} lang={lang} />}</span>
         <button type="button" aria-label={t("settings", undefined, lang)} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>
       </header>
