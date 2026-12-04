@@ -193,15 +193,25 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               })()}
             </div>
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
-              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#E7F1E7" opacity={0.85} />}
+              {col >= 0 && col < n && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#E7F1E7" opacity={0.85} />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
-                points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
+                points={(() => {
+                  // Normalize within the day's own HI range so real variation stays visible
+                  // (a 38-42°C day on a 0-55 scale renders as a nearly flat line).
+                  const his = f.map((h) => h.hiC);
+                  const lo = Math.min(...his);
+                  const span = Math.max(1, Math.max(...his) - lo);
+                  return f.map((h, i) => `${i * 10 + 5},${50 - (0.15 + 0.85 * ((h.hiC - lo) / span)) * 46}`).join(" ");
+                })()}
                 fill="none" stroke="#C21F1F" strokeWidth={1.5} strokeOpacity={rm ? 0.55 : 0.9} strokeLinejoin="round"
               />
               {(() => {
                 if (peakPos === null || peakPos < 0) return null;
-                return <circle cx={peakPos * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[peakPos].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />;
+                const his = f.map((h) => h.hiC);
+                const lo = Math.min(...his);
+                const span = Math.max(1, Math.max(...his) - lo);
+                return <circle cx={peakPos * 10 + 5} cy={50 - (0.15 + 0.85 * ((f[peakPos].hiC - lo) / span)) * 46 - 2} r={1.8} fill="#C21F1F" />;
               })()}
               {(() => {
                 if (restPos !== null && restPos < 0.97 && Math.floor(restPos * n) !== col)
