@@ -161,7 +161,8 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               {(() => {
                 const pk = peakHour(f);
                 if (!pk) return null;
-                const pi = f.findIndex((h) => h.hiC === pk.temp);
+                const pi = f.findIndex((h) => Math.round(h.hiC) === pk.temp);
+                if (pi < 0) return null;
                 return (
                   <g>
                     <circle cx={pi * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[pi].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />
