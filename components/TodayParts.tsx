@@ -354,11 +354,11 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
               </span>
             </p>
             {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
-            <div className="mt-2 flex flex-col gap-0.5">
-              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-4">
+            <div className="mt-1.5 flex flex-col">
+              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
                 {t("openWaze", undefined, lang)} <span aria-hidden="true">→</span>
               </a>
-              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-4">
+              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
                 {t("openMaps", undefined, lang)} <span aria-hidden="true">→</span>
               </a>
             </div>
