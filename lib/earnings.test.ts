@@ -23,9 +23,27 @@ describe("validateOrders", () => {
     expect(r.errors).toEqual([]);
   });
 
-  it.each([0.99, 100.01, 0, -5, Number.NaN, Number.POSITIVE_INFINITY, 6.255])("rejects amount %s", (amount) => {
+  it.each([0.99, 100.01, Number.NaN, Number.POSITIVE_INFINITY, 6.255])("rejects amount %s", (amount) => {
     const r = validateOrders([{ time: "12:00", amountRM: amount }]);
     expect(r.errors).toEqual([{ index: 0, field: "amountRM", reason: expect.any(String) }]);
+  });
+
+  it.each([0, -5])("treats amount %s as a cancelled order — no error, not counted", (amount) => {
+    const r = validateOrders([
+      { time: "12:00", amountRM: amount },
+      { time: "13:00", amountRM: 8.5 },
+    ], 8.5);
+    expect(r.errors).toEqual([]);
+    expect(r.sumRM).toBe(8.5);
+    expect(r.sumMatches).toBe(true);
+  });
+
+  it("hourlyTotals skips cancelled RM0 rows", () => {
+    const totals = hourlyTotals([
+      { time: "12:00", amountRM: 0 },
+      { time: "12:30", amountRM: 6.2 },
+    ]);
+    expect(totals).toEqual([{ hour: 12, orders: 1, rm: 6.2 }]);
   });
 
   it("rejects a bad time", () => {

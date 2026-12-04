@@ -64,6 +64,9 @@ export function validateOrders(rows: readonly OrderRow[], screenTotalRM?: number
     const normalised = normaliseTime(r.time);
     if (normalised !== null) r = { ...r, time: normalised };
     if (normalised === null || !isValidTime(normalised)) errors.push({ index, field: "time", reason: "not_hh_mm" });
+    // RM0 (or negative) rows are cancelled / non-earning orders: drop them silently instead of
+    // flagging an error — they are valid screen content, just not income.
+    if (r.amountRM <= 0) return;
     const e = amountError(r.amountRM);
     if (e) errors.push({ index, field: "amountRM", reason: e });
     if (Number.isFinite(r.amountRM)) sumSen += toSen(r.amountRM);
@@ -77,6 +80,7 @@ export function validateOrders(rows: readonly OrderRow[], screenTotalRM?: number
 export function hourlyTotals(rows: readonly OrderRow[]): { hour: number; orders: number; rm: number }[] {
   const byHour = new Map<number, { orders: number; sen: number }>();
   for (const r of rows) {
+    if (!(r.amountRM > 0)) continue; // cancelled / RM0 rows are not income
     const n = normaliseTime(r.time) ?? r.time;
     const hour = Number(n.slice(0, 2));
     const cur = byHour.get(hour) ?? { orders: 0, sen: 0 };

@@ -122,7 +122,11 @@ export default function PendapatanPage() {
     setRows((xs) => xs.filter((r) => r.id !== id));
   }
 
-  const orderRows = rows.map((r) => ({ time: r.time.trim(), amountRM: Number(r.amountRM) }));
+  // RM0 rows are cancelled orders shown on the screen — not income. They validate cleanly
+  // (no red row) and are excluded from the saved payload.
+  const orderRows = rows
+    .map((r) => ({ time: r.time.trim(), amountRM: Number(r.amountRM) }))
+    .filter((r) => r.amountRM > 0);
   const check = validateOrders(orderRows, screenTotalRM ?? undefined);
   // Smart mismatch hint: when the screen total differs by a small amount, find the single row
   // that, adjusted by the difference, would make the sum match — that row is the likely OCR misread.
