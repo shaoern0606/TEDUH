@@ -28,22 +28,23 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 
 ## Test in 60 Seconds
 1. Open **`/demo`** — view the **SIMULASI** hot-noon scenario (`34°C`, `60% RH`, `750 W/m²` → `HI ≈ 42.2°C`), synthetic earnings curve, sample voice Q&A, sample Vision scan, and simulated push preview.
-2. Open **`/` (`Hari Ini`)** — toggle `Simulasi Tengahari`, tap `Kenapa?`, check the `Rehat Murah` strip, `Bateri Bahang`, and nearest verified shade spot, then tap **`Saya rasa tak sihat`** (`tel:999` is the first painted and focused element).
+2. Open **`/` (`Hari Ini`)** — toggle `Simulasi Tengahari`, tap `Kenapa?`, check the `Rehat Murah` strip (HI curve + peak marker), `Bateri Bahang`, and nearest shade spot (tap `Map` for the full list/map view), then tap **`Saya rasa tak sihat`** (`tel:999` is the first painted and focused element).
 3. Open **`/ai`** — inspect the ILMU model map, live 24 h `ilmu_logs` telemetry, and test the **Hallucination Guard** live (paste `"Sekarang 45°C, selamat untuk bekerja"` → rejected).
 
 ---
 
-## Features (3 Bottom Tabs + 999 Overlay)
-1. **Hari Ini (`/`)**: Live Open-Meteo weather → NOAA Heat Index → OSHA bands + non-stacking `+1` sun/new-worker escalation, `Rehat Murah` earnings-aware rest block, heuristic `Bateri Bahang` (Exposure Index), nearest shade spot with Waze/Google Maps links, `Mula/Tamat Syif`, and offline cache.
-2. **Pendapatan (`/pendapatan`)**: Client-side JPEG resize (≤ 1600 px) → `ILMU Vision` extracts order rows (`HH:MM`, `RM`) in memory → code validates amounts and sen sum → editable table + manual fallback → Gamma-Poisson RM/hour curve updates `Rehat Murah`. Screenshots are never stored.
-3. **Mod Tunggu (`/tunggu`)**: Hold-to-talk (`mp4` on iOS, `webm` on Android, ≤ 15 s) → `ILMU ASR` → `ILMU Agent` (`ilmu-v3.1`) calling `get_risk`, `get_rehat_plan`, `find_spot`, `log_event`, `open_unwell` → hallucination guard → `ILMU TTS` spoken reply. Mute toggle, `Dah minum` / `Dah rehat` quick logs, Tamil text-input mode, and keyword-router template fallbacks when offline or without an API key.
+## Features (3 Bottom Tabs + Overlay + Map)
+1. **Hari Ini (`/`)**: Live Open-Meteo weather → NOAA Heat Index → OSHA bands + non-stacking `+1` sun/new-worker escalation, `Rehat Murah` earnings-aware rest block (minute-accurate rest badge, HI trend curve, peak marker), heuristic `Bateri Bahang` (Exposure Index — drains in heat, recharges on logged rests), nearest shade spot with Waze/Google Maps links, `Mula/Tamat Syif`, night shifts (e.g. `20:00–02:00`), and offline cache.
+2. **Pendapatan (`/pendapatan`)**: Client-side JPEG resize (≤ 1600 px) → `ILMU Vision` extracts order rows in memory → code normalises printed times (12-hour `PM/AM` → 24 h), drops cancelled `RM0` rows, validates amounts and sen sum → editable table + manual fallback + one-tap mismatch fix → Gamma-Poisson RM/hour curve updates `Rehat Murah`. Screenshots are never stored.
+3. **Mod Tunggu (`/tunggu`)**: Hold-to-talk (`mp4` on iOS, `webm` on Android, ≤ 15 s) → `ILMU ASR` → `ILMU Agent` (`ilmu-v3.1`) calling `get_risk`, `get_rehat_plan`, `find_spot`, `log_event`, `open_unwell` → hallucination guard → `ILMU TTS` spoken reply. Mute toggle, **start/end rest session** (actual minutes credited to `Bateri Bahang` — no more fixed-length guessing), Tamil text-input mode, and keyword-router template fallbacks when offline or without an API key.
 4. **Saya rasa tak sihat (Overlay)**: `tel:999` first on first paint, 7-item MOH-aligned checklist (answers never stored), immediate red guidance or neutral rest advice, no AI.
-5. **Onboarding (`/mula`), Settings (`Tetapan`), Privacy (`/privasi`), PWA Push (`sw.js`, `/api/cron/check`)**.
+5. **Nearby rest spots (`/map`)**: Opened from the Hari Ini shade card or the Mod Tunggu HUD — list + interactive OpenStreetMap views, integrity tiers carried over (green = team-verified shade, grey = OSM candidate not yet checked), Waze/Google Maps deep links. Spots are resolved via Nominatim bounded search for any Malaysian location.
+6. **Onboarding (`/mula`), Settings (`Tetapan`), Privacy (`/privasi`), PWA Push (`sw.js`, `/api/cron/check`)**.
 
 ---
 
 ## How Risk Is Computed
-See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equation, NWS heat-index categories as quoted by OSHA (`26.7` / `39.4` / `52.1 °C` edges), non-stacking escalation, Gamma-Poisson prior (`α₀=2, β₀=1`), `Rehat Murah` optimiser, and `Bateri Bahang` heuristic rates.
+See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equation, NWS heat-index categories as quoted by OSHA (`26.7` / `39.4` / `52.1 °C` edges), non-stacking escalation, Gamma-Poisson prior (`α₀=2, β₀=1`), `Rehat Murah` optimiser, and `Bateri Bahang` heuristic rates (drain `0.2–1.2 %/min` by heat level; recharge `3 %/min` of **actual** rest minutes from the start/end rest timer — an 8-min wait credits `+24 %`, not the preferred-length default).
 
 ---
 
@@ -69,6 +70,8 @@ See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equ
 - Heat Index assumes shade; direct sun and new-worker escalation are a bounded `+1` step heuristic.
 - Weather is cached per ~1 km (`0.01°`) grid; forecasts over 60 min old cannot confirm current risk.
 - Web Push is best-effort (requires installed PWA on iOS 16.4+ and unrestricted battery settings on Android).
+- Nearby spots come from live OpenStreetMap (Nominatim); availability depends on local tagging density, and the public endpoints can occasionally be slow — an empty list is an honest result, not a crash.
+- `Bateri Bahang` is a fixed-rate behaviour-shaping heuristic (like a car's fuel-range estimate), not a body measurement: direction is meaningful, exact percentages are not.
 - TEDUH is **not a medical device**. If you feel unwell, call **999** immediately.
 
 ---
