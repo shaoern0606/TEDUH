@@ -44,75 +44,65 @@ export function nearestPresetArea(lat: number, lon: number, maxM = 12_000): stri
   return best?.name ?? null;
 }
 
-/** Queries OpenStreetMap Overpass for real nearby petrol stations, convenience stores, suraus & cafes within 2.5 km. */
+/**
+ * Nearby rest spots via Nominatim bounded search (one query per type, 1 req/s respected).
+ * Replaces the Overpass implementation: the public Overpass endpoints proved unreliable
+ * in production (connection refusals and runtime errors across all mirrors), while
+ * Nominatim — already used for area geocoding — has stayed up throughout.
+ */
+const SPOT_QUERIES: [string, number, SpotType][] = [
+  ["petrol station", 5000, "petrol"],
+  ["convenience store", 4000, "convenience"],
+  ["surau", 4000, "surau"],
+  ["cafe", 3000, "food"],
+];
+
 export async function findNearbyOsmSpots(lat: number, lon: number): Promise<Spot[]> {
   if (process.env.VITEST) return [];
   const key = gridKey(lat, lon);
   const hit = spotCache.get(key);
   if (hit && hit.expiresAt > Date.now()) return hit.value;
 
-  const query = `[out:json][timeout:3];(
-    nwr["amenity"="fuel"]["name"](around:5000,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["shop"="convenience"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["amenity"="place_of_worship"]["religion"="muslim"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
-    nwr["amenity"~"^(fast_food|cafe)$"]["name"](around:3000,${lat.toFixed(4)},${lon.toFixed(4)});
-  );out center 50;`;
-
-  try {
-    // Try mirrors in order — overpass-api.de rate-limits aggressively; the community mirrors
-    // absorb the overflow so a single busy endpoint never blanks the map.
-    const MIRRORS = [
-      "https://overpass-api.de/api/interpreter",
-      "https://overpass.kumi.systems/api/interpreter",
-      "https://overpass.private.coffee/api/interpreter",
-    ];
-    let res: Response | null = null;
-    for (const base of MIRRORS) {
-      try {
-        const r = await fetch(base, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
-          body: `data=${encodeURIComponent(query)}`,
-          signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
-          cache: "no-store",
+  const out: Spot[] = [];
+  const seen = new Set<string>();
+  for (const [q, radiusM, type] of SPOT_QUERIES) {
+    const halfLat = radiusM / 111_000;
+    const halfLon = radiusM / (111_000 * Math.cos((lat * Math.PI) / 180));
+    const viewbox = `${(lon - halfLon).toFixed(4)},${(lat + halfLat).toFixed(4)},${(lon + halfLon).toFixed(4)},${(lat - halfLat).toFixed(4)}`;
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=10&bounded=1&viewbox=${viewbox}&addressdetails=0`,
+        { headers: { "User-Agent": USER_AGENT, "Accept-Language": "en" }, signal: AbortSignal.timeout(8000), cache: "no-store" },
+      );
+      if (!res.ok) continue;
+      const list = (await res.json()) as { display_name?: string; lat?: string; lon?: string; name?: string; type?: string; category?: string; extratags?: Record<string, string> }[];
+      for (const el of list) {
+        const name = (el.name ?? el.display_name?.split(",")[0] ?? "").trim();
+        const elLat = Number(el.lat);
+        const elLon = Number(el.lon);
+        if (!name || !Number.isFinite(elLat) || !Number.isFinite(elLon)) continue;
+        const dedup = `${name}@${elLat.toFixed(3)},${elLon.toFixed(3)}`;
+        if (seen.has(dedup)) continue;
+        seen.add(dedup);
+        out.push({
+          name: name.slice(0, 80),
+          lat: elLat,
+          lon: elLon,
+          type,
+          tier: "osm",
+          verifiedAt: null,
+          notes: null,
+          hasShade: null,
+          hasSeating: null,
+          hasWater: null,
+          hasAc: null,
         });
-        if (r.ok) { res = r; break; }
-      } catch { /* try next mirror */ }
-    }
-    if (!res) return [];
-    const data = (await res.json()) as {
-      elements?: {
-        lat?: number;
-        lon?: number;
-        center?: { lat?: number; lon?: number };
-        tags?: Record<string, string | undefined>;
-      }[];
-    };
-    const out: Spot[] = [];
-    for (const el of data.elements ?? []) {
-      const elLat = el.lat ?? el.center?.lat;
-      const elLon = el.lon ?? el.center?.lon;
-      const name = el.tags?.name?.trim();
-      if (!name || typeof elLat !== "number" || typeof elLon !== "number") continue;
-      out.push({
-        name,
-        lat: elLat,
-        lon: elLon,
-        type: mapOsmType(el.tags ?? {}),
-        tier: "osm",
-        verifiedAt: null,
-        notes: null,
-        hasShade: null,
-        hasSeating: null,
-        hasWater: null,
-        hasAc: null,
-      });
-    }
-    setBounded(spotCache, key, { value: out, expiresAt: Date.now() + SPOT_TTL_MS });
-    return out;
-  } catch {
-    return [];
+      }
+    } catch { /* one failed type never blocks the others */ }
+    await new Promise((r) => setTimeout(r, 1100)); // Nominatim usage policy: max 1 req/s
   }
+  setBounded(spotCache, key, { value: out, expiresAt: Date.now() + SPOT_TTL_MS });
+  return out;
 }
 
 /** Reverse-geocodes (lat, lon) into a real Malaysian suburb/town name (24h cached per ~1 km grid). */
