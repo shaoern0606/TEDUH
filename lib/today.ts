@@ -64,11 +64,14 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
     }
   }
   const shiftStartMin = toMin(p.get("start") ?? "10:00");
-  const shiftEndMin = toMin(p.get("end") ?? "21:00");
-  // shortcut: no overnight shifts (end must be after start the same day); revisit if riders ask for night shifts.
-  if (shiftStartMin === null || shiftEndMin === null || shiftEndMin <= shiftStartMin) {
-    return { ok: false, error: "start and end must be HH:MM with end after start" };
+  let shiftEndMin = toMin(p.get("end") ?? "21:00");
+  // Night shifts: end earlier than start means the shift crosses midnight — treat end as next day.
+  // The day's forecast window is capped at 24h from shift start, matching the 2-day fetch.
+  if (shiftStartMin === null || shiftEndMin === null) {
+    return { ok: false, error: "start and end must be HH:MM" };
   }
+  if (shiftEndMin <= shiftStartMin) shiftEndMin += 24 * 60; // wrap: end is next day
+  // With wrap, any HH:MM pair yields a span in (0, 24 h] — nothing further to reject.
   const restMin = Number(p.get("rest") ?? "30");
   if (!REST_OPTIONS.includes(restMin as 15)) return { ok: false, error: "rest must be 15, 20 or 30" };
   const sim = p.get("simulate");
@@ -139,6 +142,9 @@ export type TodayPayload = {
     message: { ms: string; en: string } | null;
   };
   forecast: ForecastHour[];
+  /** Up to 2 h before and after the shift, for context; dimmed in the UI. Same shape as forecast. */
+  contextBefore: ForecastHour[];
+  contextAfter: ForecastHour[];
   plan: {
     restStart: string;
     restEnd: string;
@@ -179,12 +185,16 @@ function simulatedWeather(date: string): Weather {
 /** Today's hours inside the shift; an hour missing from the forecast carries the previous hour's values. */
 function shiftHours(w: Weather, date: string, startMin: number, endMin: number): Map<number, WeatherSlot> {
   const today = new Map(w.hourly.filter((s) => s.time.startsWith(date)).map((s) => [s.hour, s]));
+  // Night shifts cross midnight: hours >= 24 come from the following day's forecast.
+  const nextDate = new Date(`${date}T00:00:00+00:00`).getTime() + 86_400_000;
+  const nextDateStr = new Date(nextDate).toISOString().slice(0, 10);
+  const tomorrow = new Map(w.hourly.filter((s) => s.time.startsWith(nextDateStr)).map((s) => [s.hour, s]));
   const out = new Map<number, WeatherSlot>();
-  const lastHour = Math.max(-1, ...today.keys());
+  const lastHour = Math.max(-1, ...today.keys(), ...[...tomorrow.keys()].map((h) => h + 24));
   let prev: WeatherSlot | undefined;
   for (let h = Math.floor(startMin / 60); h * 60 < endMin && h <= lastHour; h++) {
-    const s = today.get(h) ?? prev;
-    if (s) out.set(h, s);
+    const s = h < 24 ? (today.get(h) ?? prev) : (tomorrow.get(h - 24) ?? prev);
+    if (s) out.set(h % 24, s);
     prev = s;
   }
   return out;
@@ -280,6 +290,8 @@ export async function buildToday(
   }
 
   const forecast: ForecastHour[] = [];
+  let contextBefore: ForecastHour[] = [];
+  let contextAfter: ForecastHour[] = [];
   const slots: Slot[] = [];
   if (w) {
     const hours = shiftHours(w, date, q.shiftStartMin, q.shiftEndMin);
@@ -287,8 +299,23 @@ export async function buildToday(
       const a = assessRisk({ tempC: s.tempC, rhPct: s.rhPct, solarWm2: s.solarWm2, newWorker: Boolean(q.newWorker) });
       forecast.push({ hour: hhmm(hour * 60), hiC: r1(a.hiC), level: a.level, rainPct: s.rainPct, expRmPerHour: rmFor(hour) });
     }
+    // ±2 h context beyond the shift so riders see heat building before their start and cooling after.
+    // Look up weather directly (not the shift map, which only holds in-shift hours).
+    const ctx = (fromMin: number, toMin: number): ForecastHour[] => {
+      const out: ForecastHour[] = [];
+      for (let m = fromMin; m < toMin; m += 60) {
+        const h = ((Math.floor(m / 60) % 24) + 24) % 24;
+        const slot = w.hourly.find((x) => x.hour === h) ?? w.hourly.find((x) => x.hour === h % 24);
+        if (!slot) continue;
+        const a = assessRisk({ tempC: slot.tempC, rhPct: slot.rhPct, solarWm2: slot.solarWm2, newWorker: Boolean(q.newWorker) });
+        out.push({ hour: hhmm(h * 60), hiC: r1(a.hiC), level: a.level, rainPct: slot.rainPct, expRmPerHour: rmFor(h) });
+      }
+      return out;
+    };
+    contextBefore = ctx(q.shiftStartMin - 120, q.shiftStartMin);
+    contextAfter = ctx(q.shiftEndMin, q.shiftEndMin + 120);
     for (let m = q.shiftStartMin; m + SLOT_MIN <= q.shiftEndMin; m += SLOT_MIN) {
-      const h = Math.floor(m / 60);
+      const h = Math.floor(m / 60) % 24;
       const f = forecast.find((x) => x.hour === hhmm(h * 60));
       if (!f) continue;
       slots.push({ startMin: m, hiC: f.hiC, level: f.level, rmPerHour: f.expRmPerHour });
@@ -364,6 +391,8 @@ export async function buildToday(
     },
     risk,
     forecast,
+    contextBefore,
+    contextAfter,
     plan,
     planState: plan ? null : noFutureSlots || shiftSoonOver ? "shift_over" : slots.length === 0 ? "no_shift" : null,
     exposure: { pct: Math.round(exposurePct), label: "heuristic" },

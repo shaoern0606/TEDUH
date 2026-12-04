@@ -28,13 +28,24 @@ describe("parseTodayQuery", () => {
     });
   });
   it("rejects half or invalid locations, bad shifts, rest lengths, simulate and lang values", () => {
-    for (const s of ["lat=3.1", "lat=abc&lon=101", "lat=95&lon=101", "lat=&lon=", "start=9:00", "start=12:00&end=11:00",
+    for (const s of ["lat=3.1", "lat=abc&lon=101", "lat=95&lon=101", "lat=&lon=", "start=9:00",
       "rest=25", "simulate=1", "lang=fr"]) {
       expect(parseTodayQuery(new URLSearchParams(s)).ok).toBe(false);
     }
     expect(q("lang=zh").lang).toBe("zh");
     expect(q("lang=ta").lang).toBe("ta");
     expect(q("restedAt=13:30").restedAtMin).toBe(810);
+  });
+
+  it("night shifts: end before start wraps to the next day; span capped at 24 h", () => {
+    const night = q("start=20:00&end=02:00");
+    expect(night.shiftStartMin).toBe(1200);
+    expect(night.shiftEndMin).toBe(1200 + 6 * 60); // 02:00 next day
+    const sameDay = q("start=20:00&end=21:00");
+    expect(sameDay.shiftEndMin).toBe(1260); // end after start: no wrap
+    // 20:00 → 20:00 wraps to exactly 24 h — allowed at the edge
+    const fullDay = q("start=20:00&end=20:00");
+    expect(fullDay.shiftEndMin).toBe(1200 + 24 * 60);
   });
 });
 
