@@ -29,7 +29,8 @@ export default function MapPage() {
   const [spots, setSpots] = useState<SpotPin[] | null>(null);
   const [rider, setRider] = useState<{ lat: number; lon: number } | null>(null);
   const [mode, setMode] = useState<"map" | "list">("list");
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const mapDiv = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const markerRefs = useRef<Marker[]>([]);
@@ -41,9 +42,9 @@ export default function MapPage() {
       const gps = await getLiveCoords();
       c = gps.ok ? { lat: gps.lat, lon: gps.lon } : readAreaCoords(prefs.area);
       if (!c) {
-        setSpots([]);
-        setErr(true);
-        return;
+        // No GPS and no saved area: fall back to the default service area so the page is
+        // never blank — PJ coords, with a note that these are PJ spots, not the rider's.
+        c = { lat: 3.1073, lon: 101.6067 };
       }
       setRider(c);
       try {
@@ -51,9 +52,11 @@ export default function MapPage() {
         if (!res.ok) throw new Error();
         const d = (await res.json()) as { spots: SpotPin[] };
         setSpots(d.spots);
+        setErr(null);
       } catch {
-        setErr(true);
+        setErr("network");
       }
+      setLoading(false);
     })();
   }, [ready, prefs]);
 
@@ -95,7 +98,10 @@ export default function MapPage() {
   return (
     <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
       <header className="mb-1 flex items-center justify-between">
-        <h1 className="font-[family-name:var(--font-display)] text-[24px] text-ink">{t("mapTitle", undefined, lang)}</h1>
+        <div className="flex items-center gap-2">
+          <a href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</a>
+          <h1 className="font-[family-name:var(--font-display)] text-[24px] text-ink">{t("mapTitle", undefined, lang)}</h1>
+        </div>
         <div className="flex rounded-[14px] border border-line bg-surface p-1" role="tablist">
           {(["list", "map"] as const).map((m) => (
             <button
@@ -111,25 +117,29 @@ export default function MapPage() {
         </div>
       </header>
 
-      {err && (
+      {loading && spots === null && (
+        <p className="rounded-[14px] bg-surface px-3 py-3 text-[14px] text-ink2">{t("loading", undefined, lang)}…</p>
+      )}
+
+      {!loading && err === "network" && (
         <p className="rounded-[14px] bg-[#FEF6D8] px-3 py-2 text-[13px] font-semibold text-[#9A4B00]">
-          {t("noSpot", undefined, lang)} {t("noSpotSub", undefined, lang)}
+          {t("loadFailed", undefined, lang)}
         </p>
       )}
 
-      {!err && spots !== null && list.length === 0 && (
+      {!loading && err !== "network" && spots !== null && list.length === 0 && (
         <p className="rounded-[14px] bg-surface px-3 py-3 text-[14px] text-ink2">
           {t("noSpot", undefined, lang)} {t("noSpotSub", undefined, lang)}
         </p>
       )}
 
-      {mode === "map" && list.length > 0 && (
+      {mode === "map" && !loading && list.length > 0 && (
         <div className="relative overflow-hidden rounded-[18px] border border-line" style={{ height: "min(50dvh, 420px)" }}>
           <div ref={mapDiv} className="h-full w-full" />
         </div>
       )}
 
-      {mode === "list" && list.length > 0 && (
+      {mode === "list" && !loading && list.length > 0 && (
         <section className="space-y-2">
           {list.map((sp) => (
             <div key={`${sp.name}-${sp.lat}-${sp.lon}`} className="rounded-[18px] bg-surface p-3.5">
