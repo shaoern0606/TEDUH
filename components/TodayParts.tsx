@@ -178,7 +178,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               })()}
             </div>
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
-              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#DCEFE6" />}
+              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#E7F1E7" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
                 points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
@@ -194,6 +194,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 return null;
               })()}
               {(() => {
+                if (p.simulated) return null; // sim clock is fake; a dashed "now" would mislead
                 const first = f[0]?.hour.slice(0, 2);
                 const last = f[f.length - 1]?.hour.slice(0, 2);
                 if (first === undefined || last === undefined) return null;
@@ -206,7 +207,16 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
             </svg>
             {/* Peak caption: right below the chart, anchored to the peak column but clamped to card edges */}
             {(() => {
-              if (peakPos === null || peakPos < 0) return null;
+              if (peakPos === null || peakPos < 0) {
+                // flat curve: state the honest fact instead of a fake peak hour
+                const his = f.map((h) => h.hiC);
+                if (f.length === 0) return null;
+                return (
+                  <p className="mt-1 text-center text-[12px] font-semibold text-[#C21F1F]">
+                    ▲ {t("flatAllDay", { temp: Math.round(Math.max(...his)) }, lang)}
+                  </p>
+                );
+              }
               const pk = peakHour(f);
               if (!pk) return null;
               const anchorPct = Math.min(85, Math.max(2, (peakPos / n) * 100));
