@@ -35,35 +35,42 @@ export function EarningsCurve({
         <p className="mt-2 text-[14px] text-ink2">{t("curveEmpty", undefined, lang)}</p>
       ) : (
         <>
-          <div className="mt-3 flex items-end gap-1" style={{ height: 96 }} role="img" aria-label={t("curveAria", { n: recorded.length }, lang)}>
+          {/* Chart: bars grow from a shared baseline; values sit right above each bar;
+              unobserved hours are a small baseline dot, not a floating dash. */}
+          <div className="mt-4 flex items-end gap-[3px]" role="img" aria-label={t("curveAria", { n: recorded.length }, lang)}>
             {slice.map((h) => {
               const rm = h.recordedRm;
+              const hour = String(h.hour).padStart(2, "0");
               if (rm === null) {
-                // unobserved hour: flat marker, no value shown, never rendered as zero
                 return (
-                  <div key={h.hour} className="flex flex-1 flex-col items-center justify-end gap-1">
-                    <span aria-hidden="true" className="text-[10px] text-ink2">–</span>
-                    <div aria-hidden="true" className="w-full border-t-2 border-dashed border-line" style={{ height: 2 }} />
-                    <span className="text-[11px] text-ink2">{String(h.hour).padStart(2, "0")}</span>
+                  <div key={h.hour} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                    <span className="text-[11px] text-ink2">–</span>
+                    <div className="flex h-[72px] w-full items-end">
+                      <div className="h-[3px] w-full rounded-t-[3px] bg-line" />
+                    </div>
+                    <span className="text-[10px] text-ink2">{hour.slice(0, 2)}</span>
                   </div>
                 );
               }
-              const pct = rm === 0 ? 2 : Math.max(8, Math.round((rm / max) * 100));
+              const pct = rm === 0 ? 4 : Math.max(10, Math.round((rm / max) * 100));
               return (
-                <div key={h.hour} className="flex flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[10px] font-semibold text-ink2">{formatRM(rm)?.replace("RM", "") ?? ""}</span>
-                  <div
-                    className={`w-full rounded-t-[4px] ${rm === 0 ? "bg-line" : "bg-teduh"}`}
-                    style={{ height: `${pct}%` }}
-                    title={`${String(h.hour).padStart(2, "0")}:00 ${formatRM(rm) ?? ""}`}
-                  />
-                  <span className="text-[11px] text-ink2">{String(h.hour).padStart(2, "0")}</span>
+                <div key={h.hour} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                  <span className="text-[10px] font-semibold leading-none text-ink">{formatRM(rm)?.replace("RM", "") ?? ""}</span>
+                  <div className="flex h-[72px] w-full items-end">
+                    <div
+                      className={`w-full rounded-t-[4px] ${rm === 0 ? "bg-line" : "bg-teduh"}`}
+                      style={{ height: `${pct}%` }}
+                      title={`${hour}:00 ${formatRM(rm) ?? ""}`}
+                    />
+                  </div>
+                  <span className="text-[10px] text-ink2">{hour.slice(0, 2)}</span>
                 </div>
               );
             })}
           </div>
-          <p className="mt-2 text-[13px] text-ink2">{t("curveBasis", { n: days }, lang)}</p>
-          <p className="mt-1 text-[12px] leading-snug text-ink2">{t("curveCoverage", { n: recorded.length }, lang)}</p>
+          <p className="mt-3 text-[12px] leading-snug text-ink2">
+            {t("curveBasis", { n: days }, lang)} {t("curveCoverage", { n: recorded.length }, lang)}
+          </p>
         </>
       )}
     </section>
