@@ -75,7 +75,7 @@ export default function MapPage() {
   const sp = payload?.spot ?? null;
 
   return (
-    <main className="min-h-[calc(100dvh-64px)] px-3 pt-4 pb-4">
+    <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
       <header className="mb-3 flex items-center justify-between">
         <h1 className="font-[family-name:var(--font-display)] text-[24px] text-ink">{t("mapTitle", undefined, lang)}</h1>
         <div className="flex rounded-[14px] border border-line bg-surface p-1" role="tablist">
@@ -98,7 +98,7 @@ export default function MapPage() {
       {!err && !sp && <p className="rounded-[14px] bg-surface px-3 py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p>}
 
       {mode === "map" && sp && (
-        <div className="relative overflow-hidden rounded-[18px] border border-line" style={{ height: 380 }}>
+        <div className="relative overflow-hidden rounded-[18px] border border-line" style={{ height: "min(50dvh, 420px)" }}>
           <div ref={mapDiv} className="h-full w-full" />
         </div>
       )}
