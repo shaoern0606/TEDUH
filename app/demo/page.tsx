@@ -124,17 +124,6 @@ export default function DemoPage() {
         SIMULASI / SIMULATED — {SCENARIOS.find((x) => x.id === scenario)?.script}
       </p>
 
-      <details className="rounded-[14px] bg-surface p-3">
-        <summary className="cursor-pointer text-[13px] font-bold text-teduh">📋 Judge script — 6-step walk-through</summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-snug text-ink2">
-          <li>Tap 🔥 Lunch Rush → point at the Danger card and the Rest 12:00 · RM3 plan.</li>
-          <li>Tap Kenapa? → heat-index math, OSHA band, and the Bateri Bahang explainer.</li>
-          <li>Tap 🆕 New Rider → the level escalates to Extreme; the voice tells them to stop.</li>
-          <li>Tap 🌧️ Rain Relief → risk drops, the plan softens — honest, not alarmist.</li>
-          <li>Tap 🌙 Night Shift → Low heat, no rest nagging — it stays quiet.</li>
-          <li>Scroll down: Vision scan, voice sample, and push preview — all under 60 s.</li>
-        </ol>
-      </details>
 
       {shown && (
         <>
