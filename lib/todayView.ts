@@ -112,3 +112,14 @@ export function peakHour(forecast: readonly { hiC: number; hour: string }[]): { 
   const peak = forecast.reduce((a, b) => (b.hiC > a.hiC ? b : a));
   return { temp: Math.round(peak.hiC), time: peak.hour };
 }
+
+/** Minute offset within the strip span: position 0..1 of a "HH:MM" time between first bar start and last bar end. Null when outside. */
+export function stripPosition(forecast: readonly ForecastHour[], time: string): number | null {
+  if (forecast.length === 0) return null;
+  const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const startMin = toMin(forecast[0].hour);
+  const endMin = toMin(forecast[forecast.length - 1].hour) + 60;
+  const t = toMin(time);
+  if (t < startMin || t > endMin) return null;
+  return (t - startMin) / (endMin - startMin);
+}

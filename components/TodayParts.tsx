@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
-import { barHeights, degToNextBand, formatRM, heatTrend, peakHour, restColumn, scaleMarkerPct, sunWord, SCALE_MAX_C } from "@/lib/todayView";
+import { barHeights, degToNextBand, formatRM, heatTrend, peakHour, restColumn, scaleMarkerPct, stripPosition, sunWord, SCALE_MAX_C } from "@/lib/todayView";
 import { PinIcon, SunIcon, ThermIcon } from "./icons";
 
 export const LEVEL_KEY: Record<Level, StringKey> = { low: "lvlLow", caution: "lvlCaution", high: "lvlHigh", very_high: "lvlVeryHigh" };
@@ -138,6 +138,14 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
   const hs = rm ?? f.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
   const col = p.plan ? restColumn(f, p.plan.restStart) : -1;
   const n = Math.max(1, f.length);
+  // Minute-accurate positions: badge/highlight sit where the rest actually starts, not at the hour bucket.
+  const restPos = p.plan ? stripPosition(f, p.plan.restStart) : null;
+  const restEndPos = p.plan ? stripPosition(f, p.plan.restEnd) : null;
+  const peakPos = (() => {
+    const pk = peakHour(f);
+    if (!pk) return null;
+    return f.findIndex((h) => Math.round(h.hiC) === pk.temp);
+  })();
   return (
     <section className="mx-3 mt-2 rounded-[18px] bg-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -150,22 +158,19 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
       {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
-            {col >= 0 && p.plan && <p className="absolute -top-0.5 text-[12px] font-bold text-teduh" style={{ left: `${(col / n) * 100}%`, transform: col > n / 2 ? "translateX(-60%)" : undefined }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
+            {col >= 0 && p.plan && restPos !== null && <p className="absolute -top-0.5 text-[12px] font-bold whitespace-nowrap text-teduh" style={{ left: `${restPos * 100}%`, transform: `translateX(${restPos > 0.85 ? -100 : restPos > 0.6 ? -60 : 0}%)` }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
-              {col >= 0 && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#DCEFE6" />}
+              {col >= 0 && restPos !== null && restEndPos !== null && <rect x={restPos * n * 10} y={0} width={Math.max(6, (restEndPos - restPos) * n * 10)} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
                 points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
                 fill="none" stroke="#C21F1F" strokeWidth={1.5} strokeOpacity={rm ? 0.55 : 0.9} strokeLinejoin="round"
               />
               {(() => {
-                const pk = peakHour(f);
-                if (!pk) return null;
-                const pi = f.findIndex((h) => Math.round(h.hiC) === pk.temp);
-                if (pi < 0) return null;
+                if (peakPos === null || peakPos < 0) return null;
                 return (
                   <g>
-                    <circle cx={pi * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[pi].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />
+                    <circle cx={peakPos * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[peakPos].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />
                   </g>
                 );
               })()}
@@ -182,10 +187,12 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               })()}
             </svg>
             {(() => {
+              if (peakPos === null || peakPos < 0) return null;
               const pk = peakHour(f);
-              return pk ? (
-                <p className="mt-1 text-[12px] font-semibold text-[#C21F1F]">▲ {t("peakAt", { temp: pk.temp, time: pk.time }, lang)}</p>
-              ) : null;
+              if (!pk) return null;
+              return (
+                <p className="mt-1 whitespace-nowrap text-[12px] font-semibold text-[#C21F1F]" style={{ marginLeft: `${Math.max(0, (peakPos / n) * 100 - 8)}%` }}>▲ {t("peakAt", { temp: pk.temp, time: pk.time }, lang)}</p>
+              );
             })()}
           </div>
           <ul className="flex">

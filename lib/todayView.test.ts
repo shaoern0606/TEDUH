@@ -10,6 +10,7 @@ import {
   readCache,
   restColumn,
   scaleMarkerPct,
+  stripPosition,
   sunWord,
   todayUrl,
   writeCache,
@@ -157,5 +158,32 @@ describe("peakHour", () => {
   });
   it("ties resolve to the earlier hour", () => {
     expect(peakHour([hot("12:00", 40), hot("13:00", 40)])).toEqual({ temp: 40, time: "12:00" });
+  });
+});
+
+describe("stripPosition", () => {
+  const bars: ForecastHour[] = [
+    { hour: "10:00", hiC: 30, level: "low", rainPct: null, expRmPerHour: null },
+    { hour: "11:00", hiC: 30, level: "low", rainPct: null, expRmPerHour: null },
+    { hour: "12:00", hiC: 30, level: "low", rainPct: null, expRmPerHour: null },
+  ];
+  it("start of first bar = 0", () => {
+    expect(stripPosition(bars, "10:00")).toBe(0);
+  });
+  it("end of last bar = 1", () => {
+    expect(stripPosition(bars, "13:00")).toBe(1);
+  });
+  it("mid-span lands proportionally (11:00 of 10-13 = 1/3)", () => {
+    expect(stripPosition(bars, "11:00")).toBeCloseTo(1 / 3, 5);
+  });
+  it("half-hour offsets are honored (11:30 = 0.5)", () => {
+    expect(stripPosition(bars, "11:30")).toBeCloseTo(0.5, 5);
+  });
+  it("null outside the strip", () => {
+    expect(stripPosition(bars, "09:00")).toBeNull();
+    expect(stripPosition(bars, "14:00")).toBeNull();
+  });
+  it("null on empty forecast", () => {
+    expect(stripPosition([], "11:00")).toBeNull();
   });
 });
