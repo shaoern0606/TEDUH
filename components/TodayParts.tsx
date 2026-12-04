@@ -53,7 +53,7 @@ export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p:
   }
 
   return (
-    <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
+    <section aria-label={t("tabToday", undefined, lang)} className={`canopy canopy-${level ?? "none"} mx-3 px-4 pt-3 ${level === "very_high" ? "animate-pulse" : ""}`}>
       {p.simulated && <span className="chip-fact mb-2 inline-block px-3 py-0.5 text-[12px] font-bold">{t("simChip", undefined, lang)}</span>}
       {level === null ? (
         <div className="py-2">
