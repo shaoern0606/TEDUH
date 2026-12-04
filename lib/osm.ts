@@ -6,7 +6,7 @@ import { TtlCache } from "@/lib/ttlCache";
 
 const SPOT_TTL_MS = 30 * 60_000;
 const GEO_TTL_MS = 24 * 60 * 60_000;
-const OVERPASS_TIMEOUT_MS = 2200;
+const OVERPASS_TIMEOUT_MS = 4000;
 const NOMINATIM_TIMEOUT_MS = 1800;
 const USER_AGENT = "TEDUH-HeatSafety-PWA/1.0 (https://teduh-eight.vercel.app)";
 
@@ -56,17 +56,30 @@ export async function findNearbyOsmSpots(lat: number, lon: number): Promise<Spot
     nwr["shop"="convenience"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
     nwr["amenity"="place_of_worship"]["religion"="muslim"]["name"](around:4000,${lat.toFixed(4)},${lon.toFixed(4)});
     nwr["amenity"~"^(fast_food|cafe)$"]["name"](around:3000,${lat.toFixed(4)},${lon.toFixed(4)});
-  );out center 25;`;
+  );out center 50;`;
 
   try {
-    const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!res.ok) return [];
+    // Try mirrors in order — overpass-api.de rate-limits aggressively; the community mirrors
+    // absorb the overflow so a single busy endpoint never blanks the map.
+    const MIRRORS = [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter",
+      "https://overpass.private.coffee/api/interpreter",
+    ];
+    let res: Response | null = null;
+    for (const base of MIRRORS) {
+      try {
+        const r = await fetch(base, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": USER_AGENT },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
+          cache: "no-store",
+        });
+        if (r.ok) { res = r; break; }
+      } catch { /* try next mirror */ }
+    }
+    if (!res) return [];
     const data = (await res.json()) as {
       elements?: {
         lat?: number;
