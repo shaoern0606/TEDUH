@@ -99,6 +99,9 @@ export function planRest(input: {
   const firstFuture = slots.findIndex((s) => s.startMin >= nowMin);
   if (firstFuture === -1) return null;
 
+  // No High window at all → heat never reaches a level where a scheduled rest is meaningful.
+  // A "hottest slot" rest on a mild day is noise, not safety. Return null and let the UI say so.
+  if (!slots.some((x) => isHigh(x.level))) return null;
   const pick = chooseBlock(slots, k, slotMin, firstFuture, slots.length - 1);
   if (!pick) return null;
   const first = toBlock(slots, k, slotMin, pick);

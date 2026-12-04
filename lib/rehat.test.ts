@@ -41,14 +41,9 @@ describe("planRest", () => {
     expect(planRest({ slots: s, nowMin: hm("11:00"), restMin: 30 })?.restStart).toBe("14:15");
   });
 
-  it("falls back to the max-HI slot when there is no High window", () => {
+  it("returns null when the whole shift is mild — a rest plan would be noise", () => {
     const s = slots("12:00", "16:00", (t) => ({ level: "caution", hiC: t === hm("13:30") ? 38 : 35 }));
-    expect(planRest({ slots: s, nowMin: hm("11:00"), restMin: 30 })).toMatchObject({
-      restStart: "13:30",
-      restEnd: "14:00",
-      avoidedHighMin: 0,
-      reason: "max_hi_fallback",
-    });
+    expect(planRest({ slots: s, nowMin: hm("11:00"), restMin: 30 })).toBeNull();
   });
 
   it("never plans a block that starts in the past", () => {

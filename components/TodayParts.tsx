@@ -285,7 +285,7 @@ export function Stats({ p, lang = "ms", sim = false, onSim, shiftEnd }: { p: Tod
         // the empty tile itself is the one earnings CTA: whole tile links to /pendapatan
         <Link href="/pendapatan" className={`${tile} block`}>
           <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
-          <span className="text-[12px] leading-tight text-ink2">{t("incomeOptionalNote", undefined, lang)}</span>
+          <span className="text-[12px] leading-tight text-ink2">{t("addIncomeNote", undefined, lang)}</span>
         </Link>
       )}
       <div className={tile}>
