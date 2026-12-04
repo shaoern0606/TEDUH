@@ -349,9 +349,13 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
               </span>
             </p>
             {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
-            <div className="mt-1 grid grid-cols-2 gap-2">
-              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-[12px] bg-teduh text-[13px] font-bold text-white">{t("openWaze", undefined, lang)}</a>
-              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-[12px] border border-teduh text-[13px] font-bold text-teduh">{t("openMaps", undefined, lang)}</a>
+            <div className="mt-1.5 flex flex-col">
+              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
+                {t("openWaze", undefined, lang)} <span aria-hidden="true">→</span>
+              </a>
+              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
+                {t("openMaps", undefined, lang)} <span aria-hidden="true">→</span>
+              </a>
             </div>
           </>
         )}
