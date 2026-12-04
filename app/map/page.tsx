@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { PinIcon } from "@/components/icons";
+import Link from "next/link";
 import { getLiveCoords, readAreaCoords } from "@/lib/locationClient";
 import { t, type UiLang } from "@/lib/i18n";
 import { usePrefs } from "@/lib/usePrefs";
@@ -99,7 +99,7 @@ export default function MapPage() {
     <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
       <header className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <a href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</a>
+          <Link href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</Link>
           <h1 className="font-[family-name:var(--font-display)] text-[24px] text-ink">{t("mapTitle", undefined, lang)}</h1>
         </div>
         <div className="flex rounded-[14px] border border-line bg-surface p-1" role="tablist">
