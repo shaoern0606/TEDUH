@@ -49,7 +49,18 @@ export type IlmuLog = {
 };
 
 /** Writes one ilmu_logs row when Supabase is configured; no-op otherwise. Never throws. */
+// Process-local fallback log (last 500 calls) so /api/ai-stats shows live telemetry
+// even when Supabase logging fails or is unconfigured. Resets on cold start.
+const memLogs: (IlmuLog & { at: string })[] = [];
+
+export function memIlmuLogs(): (IlmuLog & { at: string })[] {
+  return memLogs;
+}
+
 export async function logIlmu(entry: IlmuLog): Promise<void> {
+  const at = new Date().toISOString();
+  memLogs.push({ ...entry, at });
+  if (memLogs.length > 500) memLogs.splice(0, memLogs.length - 500);
   const db = getSupabaseAdmin();
   if (!db) return;
   try {

@@ -42,8 +42,8 @@ const DOWNPLAY: RegExp[] = [
   /\btak panas\b/i,
 ];
 
-/** "RM" must always be followed by an amount; a dropped figure is a broken reply, not a usable one. */
-const RM_WITHOUT_AMOUNT = /\bRM\b(?!\s?\d)/;
+/** "RM" must be followed by an amount; a qualifier may sit between ("RM lebih kurang 3"). */
+const RM_WITHOUT_AMOUNT = /\bRM\b(?!\s?(\d|\b(about|lebih kurang|approximately|est\.)\b\s?\d))/i;
 /** An approximation qualifier must not attach to a temperature reading ("Rest about 25.3°C"). */
 const NONSENSE_QUALIFIER = /\b(about|lebih kurang|approximately|est\.)\s?-?\d+(?:\.\d+)?\s?°/i;
 /** Rest-now and keep-working instructions in one reply contradict each other. */

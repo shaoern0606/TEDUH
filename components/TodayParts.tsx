@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
-import { barHeights, formatRM, restColumn, scaleMarkerPct, sunWord, SCALE_MAX_C } from "@/lib/todayView";
+import { barHeights, degToNextBand, formatRM, heatTrend, peakHour, restColumn, scaleMarkerPct, sunWord, SCALE_MAX_C } from "@/lib/todayView";
 import { PinIcon, SunIcon, ThermIcon } from "./icons";
 
 export const LEVEL_KEY: Record<Level, StringKey> = { low: "lvlLow", caution: "lvlCaution", high: "lvlHigh", very_high: "lvlVeryHigh" };
@@ -75,9 +75,25 @@ export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p:
           </div>
           <p className="mt-1 flex items-baseline gap-2"><span className="font-[family-name:var(--font-display)] text-[58px] leading-none">{r(k.hiC)}°C</span><span className="text-[16px] font-semibold">{t("feelsLike", undefined, lang)}</span></p>
           <ul className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
+            {(() => {
+              const trend = heatTrend(p.forecast);
+              if (trend === null) return null;
+              const key = trend === 1 ? "trendUp" : trend === -1 ? "trendDown" : "trendFlat";
+              const arrow = trend === 1 ? "↗" : trend === -1 ? "↘" : "→";
+              return <li className="chip-fact px-2.5 py-0.5" aria-label={t(String(key) as never, undefined, lang)}>{arrow} {t(String(key) as never, undefined, lang)}</li>;
+            })()}
+            {(() => {
+              const nb = k.hiC !== null ? degToNextBand(k.hiC) : null;
+              if (!nb) return null;
+              const nextKey = nb.next === "high" ? "lvlHigh" : "lvlVeryHigh";
+              return <li className="chip-fact px-2.5 py-0.5">{t("toNextBand", { deg: nb.deg, level: t(nextKey, undefined, lang) }, lang)}</li>;
+            })()}
             {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp", undefined, lang)} {r(k.tempC)}°C</li>}
             {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity", undefined, lang)} {r(k.rhPct)}%</li>}
             {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun], undefined, lang)}</li>}
+            {k.reason === "strong_sun" && <li className="chip-fact px-2.5 py-0.5">☀ {t("reasonSun", undefined, lang)}</li>}
+            {k.reason === "new_worker" && <li className="chip-fact px-2.5 py-0.5">🆕 {t("reasonNew", undefined, lang)}</li>}
+            {k.reason === "sun_and_new_worker" && <li className="chip-fact px-2.5 py-0.5">☀🆕 {t("reasonSunNew", undefined, lang)}</li>}
           </ul>
         </>
       )}
@@ -138,7 +154,28 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
+              <polyline
+                points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
+                fill="none" stroke="#C21F1F" strokeWidth={1.5} strokeOpacity={rm ? 0.55 : 0.9} strokeLinejoin="round"
+              />
+              {(() => {
+                const pk = peakHour(f);
+                if (!pk) return null;
+                const pi = f.findIndex((h) => h.hiC === pk.temp);
+                return (
+                  <g>
+                    <circle cx={pi * 10 + 5} cy={50 - Math.min(1, Math.max(0.08, f[pi].hiC / SCALE_MAX_C)) * 46 - 2} r={1.8} fill="#C21F1F" />
+                  </g>
+                );
+              })()}
+              <line x1={0.4 * n * 10} y1={0} x2={0.4 * n * 10} y2={50} stroke="#0F2A23" strokeWidth={0.8} strokeDasharray="2 1.5" opacity={0.5} />
             </svg>
+            {(() => {
+              const pk = peakHour(f);
+              return pk ? (
+                <p className="mt-1 text-[12px] font-semibold text-[#C21F1F]">▲ {t("peakAt", { temp: pk.temp, time: pk.time }, lang)}</p>
+              ) : null;
+            })()}
           </div>
           <ul className="flex">
             {f.map((h, i) => (

@@ -28,6 +28,7 @@ export default function PendapatanPage() {
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [dateWarning, setDateWarning] = useState<string | null>(null);
   const [curve, setCurve] = useState<{ hours: HourPosterior[]; days: number }>({ hours: posterior([]).hours, days: 0 });
 
   useEffect(() => {
@@ -85,7 +86,13 @@ export default function PendapatanPage() {
         return;
       }
       setPlatform(typeof data.platform === "string" ? data.platform : null);
-      if (typeof data.date === "string") setDate(data.date);
+      if (typeof data.date === "string") {
+        setDate(data.date);
+        // OCR date sanity: a date older than yesterday is likely a misread; flag it, keep the value.
+        const todayMY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+        const yesterdayMY = new Date(Date.now() - 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+        setDateWarning(data.date !== todayMY && data.date !== yesterdayMY ? data.date : null);
+      }
       setScreenTotalRM(typeof data.screenTotalRM === "number" ? data.screenTotalRM : null);
       const parsed: EditableRow[] = data.rows.map((r: { time?: string; amountRM?: number; lowConfidence?: boolean }) => ({
         id: nextId(),
@@ -188,9 +195,14 @@ export default function PendapatanPage() {
         <section className="space-y-2 rounded-[18px] bg-surface p-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[16px] font-bold">{t("scanResultTitle", undefined, lang)}{platform && platform !== "unknown" ? ` · ${platform}` : ""}</h2>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-[10px] border border-line bg-bg px-2 py-1 text-[13px]" />
+            <input type="date" value={date} onChange={(e) => { setDate(e.target.value); setDateWarning(null); }} className="rounded-[10px] border border-line bg-bg px-2 py-1 text-[13px]" />
           </div>
 
+          {dateWarning && (
+            <p role="status" className="rounded-[12px] bg-[#FEF6D8] px-3 py-2 text-[13px] font-semibold text-[#9A4B00]">
+              {t("scanDateWarning", { date: dateWarning }, lang)}
+            </p>
+          )}
           <EarningsTable rows={rows} onChange={updateRow} onRemove={removeRow} lang={lang} />
 
           <p className={`rounded-[12px] px-3 py-2 text-[13px] font-semibold ${check.sumMatches === false ? "bg-[#FEF6D8] text-[#9A4B00]" : "bg-teduh-soft text-teduh"}`}>

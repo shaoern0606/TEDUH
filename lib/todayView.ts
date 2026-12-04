@@ -88,3 +88,27 @@ export function cachedAgeMin(ageAtSave: number | null, savedAt: string, now: Dat
   if (ageAtSave === null) return null;
   return ageAtSave + Math.max(0, Math.floor((now.getTime() - Date.parse(savedAt)) / 60000));
 }
+
+/** Trend vs one hour ahead: +1 = heating, -1 = cooling, 0 = steady. Null when forecast too short. */
+export function heatTrend(forecast: readonly { hiC: number; hour: string }[]): 1 | -1 | 0 | null {
+  if (forecast.length < 2) return null;
+  const now = forecast[0].hiC;
+  const next = forecast[1].hiC;
+  if (next - now >= 0.5) return 1;
+  if (now - next >= 0.5) return -1;
+  return 0;
+}
+
+/** °C between the current HI and the next band edge (26.7 / 39.4 / 52.1); null at very_high. */
+export function degToNextBand(hiC: number): { deg: number; next: "high" | "very_high" } | null {
+  if (hiC < 39.4) return { deg: Math.round((39.4 - hiC) * 10) / 10, next: "high" };
+  if (hiC < 52.1) return { deg: Math.round((52.1 - hiC) * 10) / 10, next: "very_high" };
+  return null;
+}
+
+/** Hottest forecast hour: {temp, time} or null on empty forecast. */
+export function peakHour(forecast: readonly { hiC: number; hour: string }[]): { temp: number; time: string } | null {
+  if (forecast.length === 0) return null;
+  const peak = forecast.reduce((a, b) => (b.hiC > a.hiC ? b : a));
+  return { temp: Math.round(peak.hiC), time: peak.hour };
+}

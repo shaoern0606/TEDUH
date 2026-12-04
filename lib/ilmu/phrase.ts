@@ -217,7 +217,7 @@ function guarded(text: string, f: PhraseFacts, lang: Lang): string {
  * hit from the wrong language (e.g. "About RM lebih kurang…") rejects the line.
  */
 const MALAY_WORDS = /\b(haba|panas|rehat|lembap|minum|sikit|risiko|tahap|anda|suhu|kerana|jika|tiada|sekarang|sahaja|sejuk|lebih|kurang|rugi|masa|waktu|bila|mana|dari|sini|itu|ini|dengan|untuk|yang|akan|ada|tak|terasa|disahkan|berdekatan|terdekat|ialah|berbumbung|teduh|tempat|stesen|kedai)\b/i;
-const ENGLISH_WORDS = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at|about|the|is|at|you|your|now|rest|risk|level|hot|only|lose|loss|drink|water|minutes|away|nearest|spot|shade|map|stop|danger|extreme|verified)\b/i;
+const ENGLISH_WORDS = /\b(feels like|heat risk|drink water|strong sun|because your sales|high risk|caution|rest at|about|the|is|at|you|your|now|hot|only|lose|loss|drink|water|minutes|away|nearest|spot|shade|map|stop|danger|extreme|verified)\b/i;
 export function matchesLang(text: string, lang: Lang): boolean {
   const hasMalay = MALAY_WORDS.test(text);
   const hasEnglish = ENGLISH_WORDS.test(text);
@@ -235,6 +235,7 @@ const LANG_NAME: Record<Lang, string> = {
 };
 const RULES =
   "Input is JSON. Use ONLY numbers that appear in the input; never add, round differently or invent any number. " +
+  "If mentioning an RM amount, write \"lebih kurang RM<jumlah>\" — the number must come straight after RM, never \"RM lebih kurang <jumlah>\". " +
   "Lead with the level and one action; mention at most one number, never a list of readings. " +
   'Qualify RM amounts with "about" (English), "lebih kurang" (Malay), "约" (Chinese) or "சுமார்" (Tamil). ' +
   'Never say the rider is safe, "selamat", "no risk" or "tiada risiko". Never call dangerous heat low, mild or cool. No medical advice. Reply ONLY in the requested language with plain text.';
@@ -262,7 +263,19 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
         max_tokens: kind === "alert" ? 80 : 180,
         messages: [
           { role: "system", content: PROMPT[kind](lang) },
-          { role: "user", content: JSON.stringify({ ...f, levelLabel: LEVEL_WORDS[lvl][lang] }) },
+          {
+          role: "user",
+          content: JSON.stringify({
+            ...f,
+            levelLabel: LEVEL_WORDS[lvl][lang],
+            ...(f.lossRM === null
+              ? {
+                  lossRM:
+                    "TIADA — jangan sebut sebarang jumlah RM, wang atau ringgit dalam jawapan; hanya sebut suhu, masa dan tahap",
+                }
+              : {}),
+          }),
+        },
         ],
       }),
     { lang },
