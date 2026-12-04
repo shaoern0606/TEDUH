@@ -169,7 +169,17 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                   </g>
                 );
               })()}
-              <line x1={0.4 * n * 10} y1={0} x2={0.4 * n * 10} y2={50} stroke="#0F2A23" strokeWidth={0.8} strokeDasharray="2 1.5" opacity={0.5} />
+              {(() => {
+                // "now" marker: MYT minutes from the payload, positioned inside the first-to-last-hour span
+                const first = f[0]?.hour.slice(0, 2);
+                const last = f[f.length - 1]?.hour.slice(0, 2);
+                if (first === undefined || last === undefined) return null;
+                const startMin = Number(first) * 60;
+                const endMin = (Number(last) + 1) * 60;
+                if (p.nowMin < startMin || p.nowMin > endMin) return null;
+                const x = ((p.nowMin - startMin) / (endMin - startMin)) * n * 10;
+                return <line x1={x} y1={0} x2={x} y2={50} stroke="#0F2A23" strokeWidth={0.8} strokeDasharray="2 1.5" opacity={0.5} />;
+              })()}
             </svg>
             {(() => {
               const pk = peakHour(f);

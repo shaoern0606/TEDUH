@@ -152,6 +152,8 @@ export type TodayPayload = {
   } | null;
   /** Why there is no plan: shift_over = every slot has passed; no_shift = shift not started/missing; null = plan exists. */
   planState: "shift_over" | "no_shift" | null;
+  /** MYT minutes since midnight at payload build time; anchors the "now" marker in the strip. */
+  nowMin: number;
   exposure: { pct: number; label: "heuristic" };
   spot: NearestSpot | null;
   alertLine: Phrased;
@@ -351,6 +353,8 @@ export async function buildToday(
   return {
     simulated: q.simulate,
     simulatedLabel: q.simulate ? "SIMULASI / SIMULATED" : null,
+    // Sim weather is fixed at noon; anchor "now" there (clamped into the shift) so the strip marker matches the simulated clock.
+    nowMin: q.simulate ? Math.min(Math.max(12 * 60, q.shiftStartMin), q.shiftEndMin) : nowMin,
     location: {
       lat: q.lat,
       lon: q.lon,

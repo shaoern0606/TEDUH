@@ -3,7 +3,10 @@ import {
   barHeights,
   CACHE_VERSION,
   cachedAgeMin,
+  degToNextBand,
   formatRM,
+  heatTrend,
+  peakHour,
   readCache,
   restColumn,
   scaleMarkerPct,
@@ -101,5 +104,58 @@ describe("offline cache", () => {
     const now = new Date("2026-12-03T05:20:00Z");
     expect(cachedAgeMin(3, "2026-12-03T05:00:00Z", now)).toBe(23);
     expect(cachedAgeMin(null, "2026-12-03T05:00:00Z", now)).toBeNull();
+  });
+});
+
+
+describe("heatTrend", () => {
+  const hot = (hour: string, hiC: number): ForecastHour => ({ hour, hiC, level: "high", rainPct: null, expRmPerHour: null });
+  it("heating when next hour is ≥0.5°C hotter", () => {
+    expect(heatTrend([hot("10:00", 32.0), hot("11:00", 32.6)])).toBe(1);
+  });
+  it("cooling when next hour is ≥0.5°C cooler", () => {
+    expect(heatTrend([hot("15:00", 36.0), hot("16:00", 35.0)])).toBe(-1);
+  });
+  it("steady within ±0.5°C", () => {
+    expect(heatTrend([hot("10:00", 32.0), hot("11:00", 32.3)])).toBe(0);
+  });
+  it("null when forecast too short", () => {
+    expect(heatTrend([hot("10:00", 32.0)])).toBeNull();
+    expect(heatTrend([])).toBeNull();
+  });
+});
+
+describe("degToNextBand", () => {
+  it("counts down to the high edge below 39.4", () => {
+    expect(degToNextBand(38.1)).toEqual({ deg: 1.3, next: "high" });
+  });
+  it("counts down to the very_high edge between 39.4 and 52.1", () => {
+    expect(degToNextBand(42.2)).toEqual({ deg: 9.9, next: "very_high" });
+  });
+  it("null at/above very_high", () => {
+    expect(degToNextBand(52.1)).toBeNull();
+    expect(degToNextBand(55.0)).toBeNull();
+  });
+  it("low band still counts toward the high edge", () => {
+    expect(degToNextBand(25.0)).toEqual({ deg: 14.4, next: "high" });
+  });
+});
+
+describe("peakHour", () => {
+  const hot = (hour: string, hiC: number): ForecastHour => ({ hour, hiC, level: "high", rainPct: null, expRmPerHour: null });
+  it("returns the hottest hour with rounded temp", () => {
+    expect(peakHour([hot("10:00", 32), hot("13:00", 38.1), hot("16:00", 33)])).toEqual({ temp: 38, time: "13:00" });
+  });
+  it("regression: rounded temp must remain findable by the render path", () => {
+    const pk = peakHour([hot("10:00", 25.3), hot("11:00", 26.7)]);
+    expect(pk).toEqual({ temp: 27, time: "11:00" });
+    const pi = [25.3, 26.7].findIndex((h) => Math.round(h) === pk.temp);
+    expect(pi).toBe(1);
+  });
+  it("null on empty forecast", () => {
+    expect(peakHour([])).toBeNull();
+  });
+  it("ties resolve to the earlier hour", () => {
+    expect(peakHour([hot("12:00", 40), hot("13:00", 40)])).toEqual({ temp: 40, time: "12:00" });
   });
 });
