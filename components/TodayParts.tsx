@@ -178,7 +178,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 );
               })()}
             </div>
-            <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
+            <svg viewBox={`-4 0 ${n * 10 + 8} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#E7F1E7" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
@@ -220,7 +220,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               }
               const pk = peakHour(f);
               if (!pk) return null;
-              const anchorPct = Math.min(85, Math.max(2, (peakPos / n) * 100));
+              const anchorPct = Math.min(78, Math.max(10, (peakPos / n) * 100));
               return (
                 <p
                   className="absolute -bottom-5 whitespace-nowrap text-[12px] font-semibold text-[#C21F1F]"
