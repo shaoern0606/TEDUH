@@ -332,11 +332,11 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
         <div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-line"><div className="h-full rounded-full bg-teduh" style={{ width: `${pct}%` }} /></div>
         <p className="mt-1 text-[12px] leading-tight text-ink2">{batteryHint}</p>
       </div>
-      <div className="rounded-[18px] bg-surface p-2.5">
-        <h3 className="flex items-center justify-between text-[13px] font-semibold text-ink2">
-          {t("nearestSpot", undefined, lang)}
-          <a href="/map" className="min-h-10 rounded-full bg-teduh-soft px-2.5 py-1 text-[12px] font-bold text-teduh">{t("seeMap", undefined, lang)}</a>
-        </h3>
+      <div className="relative rounded-[18px] bg-surface p-2.5">
+        <h3 className="pr-24 text-[13px] font-semibold text-ink2">{t("nearestSpot", undefined, lang)}</h3>
+        <a href="/map" className="absolute right-2.5 top-2.5 flex min-h-11 items-center gap-1.5 rounded-[12px] border border-line bg-bg px-3 text-[13px] font-bold text-teduh">
+          <PinIcon size={14} />{t("seeMap", undefined, lang)}
+        </a>
         {s === null ? (
           <><p className="text-[14px] font-semibold leading-tight">{t("noSpot", undefined, lang)}</p><p className="mt-1 text-[12px] leading-tight text-ink2">{t("noSpotSub", undefined, lang)}</p></>
         ) : (
