@@ -60,14 +60,25 @@ export default function DemoPage() {
   const [ocrOut, setOcrOut] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
+  // Judge scenarios: one tap switches the whole app state (weather curve + plan + labels).
+  const SCENARIOS = [
+    { id: "noon", chip: "🔥 Lunch Rush", script: "1pm, Danger 42°C. Rest at the cheap window costs RM3 — not RM20." },
+    { id: "rain", chip: "🌧️ Rain Relief", script: "Rain came at 2pm — watch the risk drop and urgency soften." },
+    { id: "extreme", chip: "🆕 New Rider", script: "Same day, new rider — TEDUH escalates a full level." },
+    { id: "night", chip: "🌙 Night Shift", script: "Night is Low heat — no rest nagging. It stays quiet." },
+  ] as const;
+  const [scenario, setScenario] = useState<(typeof SCENARIOS)[number]["id"]>("noon");
+
   useEffect(() => {
-    void fetch(`/api/today?simulate=noon&start=10:00&end=21:00&rest=30&lang=${lang}`, { cache: "no-store" })
+    const exp = scenario === "extreme" ? "&exp=new" : "";
+    const shift = scenario === "night" ? "&start=20:00&end=02:00" : "&start=10:00&end=21:00";
+    void fetch(`/api/today?simulate=${scenario}${exp}${shift}&rest=30&lang=${lang}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: TodayPayload | null) => {
         if (d) setPayload(d);
       })
       .catch(() => null);
-  }, [lang]);
+  }, [lang, scenario]);
 
   async function runSampleVoice() {
     setBusy("voice");
@@ -142,14 +153,41 @@ export default function DemoPage() {
 
   return (
     <main className="space-y-3 px-3 pt-4 pb-8">
-      <p role="status" className="rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[14px] font-bold text-[#0F2A23]">
-        SIMULASI / SIMULATED — hot Klang Valley day: 29°C morning → 34°C peak → evening cool (weather varies by hour)
-      </p>
-
       <div className="flex items-center justify-between">
         <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("demoTitle", undefined, lang)}</h1>
         <Link href="/" className="text-[14px] font-bold text-teduh underline">{t("tabToday", undefined, lang)}</Link>
       </div>
+
+      {/* Judge scenario picker — one tap switches the whole simulated state */}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Scenarios">
+        {SCENARIOS.map((sc) => (
+          <button
+            key={sc.id}
+            type="button"
+            aria-pressed={scenario === sc.id}
+            onClick={() => setScenario(sc.id)}
+            className={`min-h-11 rounded-[14px] border px-3 text-[13px] font-bold ${scenario === sc.id ? "border-teduh bg-teduh text-white" : "border-line bg-surface text-ink"}`}
+          >
+            {sc.chip}
+          </button>
+        ))}
+      </div>
+
+      <p role="status" className="rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[14px] font-bold text-[#0F2A23]">
+        SIMULASI / SIMULATED — {SCENARIOS.find((x) => x.id === scenario)?.script}
+      </p>
+
+      <details className="rounded-[14px] bg-surface p-3">
+        <summary className="cursor-pointer text-[13px] font-bold text-teduh">📋 Judge script — 6-step walk-through</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-snug text-ink2">
+          <li>Tap 🔥 Lunch Rush → point at the Danger card and the Rest 12:00 · RM3 plan.</li>
+          <li>Tap Kenapa? → heat-index math, OSHA band, and the Bateri Bahang explainer.</li>
+          <li>Tap 🆕 New Rider → the level escalates to Extreme; the voice tells them to stop.</li>
+          <li>Tap 🌧️ Rain Relief → risk drops, the plan softens — honest, not alarmist.</li>
+          <li>Tap 🌙 Night Shift → Low heat, no rest nagging — it stays quiet.</li>
+          <li>Scroll down: Vision scan, voice sample, and push preview — all under 60 s.</li>
+        </ol>
+      </details>
 
       {shown && (
         <>

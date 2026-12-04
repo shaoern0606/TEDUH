@@ -84,6 +84,7 @@ export async function POST(req: Request) {
         restMin: (user.rest_min === 15 || user.rest_min === 20 ? user.rest_min : 30) as 15 | 20 | 30,
         newWorker: user.experience_band === "new",
         simulate: false,
+        scenario: null,
         lang,
       },
       { now, weather, earnings, spots },

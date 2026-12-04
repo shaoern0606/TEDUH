@@ -19,12 +19,12 @@ describe("parseTodayQuery", () => {
   it("defaults to Petaling Jaya, 10:00-21:00, 30-min rest, English", () => {
     expect(q()).toEqual({
       lat: 3.1073, lon: 101.6067, locationSource: "default", shiftStartMin: 600, shiftEndMin: 1260,
-      restMin: 30, simulate: false, lang: "en",
+      restMin: 30, simulate: false, scenario: null, lang: "en",
     });
   });
   it("reads GPS, shift, rest, simulate and lang", () => {
     expect(q("lat=3.2&lon=101.7&start=11:30&end=20:00&rest=20&simulate=noon&lang=en")).toMatchObject({
-      lat: 3.2, lon: 101.7, locationSource: "gps", shiftStartMin: 690, shiftEndMin: 1200, restMin: 20, simulate: true, lang: "en",
+      lat: 3.2, lon: 101.7, locationSource: "gps", shiftStartMin: 690, shiftEndMin: 1200, restMin: 20, simulate: true, scenario: "noon", lang: "en",
     });
   });
   it("rejects half or invalid locations, bad shifts, rest lengths, simulate and lang values", () => {

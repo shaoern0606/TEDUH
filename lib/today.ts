@@ -13,6 +13,66 @@ import { getWeather, type CachedWeather, type Weather, type WeatherSlot } from "
 
 export const DEFAULT_LOCATION = { lat: 3.1073, lon: 101.6067, label: "Petaling Jaya" } as const;
 export const SIM_WEATHER = { tempC: 34, rhPct: 60, solarWm2: 750 } as const;
+
+/** Judge demo scenarios: full-day weather curves per hour. All labeled SIMULASI in the UI. */
+export type ScenarioName = "noon" | "rain" | "extreme" | "night";
+export const SCENARIOS: Record<ScenarioName, { label: string; hourly: { tempC: number; rhPct: number; solarWm2: number; rainPct: number | null }[] }> = {
+  noon: {
+    label: "Lunch Rush Danger",
+    hourly: Array.from({ length: 24 }, (_, h) => {
+      // Danger peak 12:00-15:00, caution shoulders, rain cools after 16:00
+      const peak = h >= 12 && h <= 15;
+      const shoulder = (h >= 10 && h < 12) || (h > 15 && h <= 16);
+      const rainy = h >= 16;
+      return peak ? { tempC: 34, rhPct: 60, solarWm2: 750, rainPct: 20 }
+           : shoulder ? { tempC: 32, rhPct: 62, solarWm2: 600, rainPct: rainy ? 80 : 30 }
+           : rainy ? { tempC: 27, rhPct: 80, solarWm2: 150, rainPct: 85 }
+                    : { tempC: 28, rhPct: 70, solarWm2: 300, rainPct: 20 };
+    }),
+  },
+  rain: {
+    label: "Rain Relief",
+    hourly: Array.from({ length: 24 }, (_, h) => {
+      const danger = h >= 11 && h <= 13;
+      const rain = h >= 14 && h <= 19;
+      return danger ? { tempC: 34, rhPct: 58, solarWm2: 700, rainPct: 10 }
+           : rain ? { tempC: 26, rhPct: 90, solarWm2: 100, rainPct: 90 }
+                  : { tempC: 30, rhPct: 65, solarWm2: 400, rainPct: 30 };
+    }),
+  },
+  extreme: {
+    label: "New Rider Extreme",
+    hourly: Array.from({ length: 24 }, (_, h) => {
+      const peak = h >= 11 && h <= 16;
+      return peak ? { tempC: 35, rhPct: 62, solarWm2: 800, rainPct: 10 }
+                  : { tempC: 30, rhPct: 65, solarWm2: 450, rainPct: 20 };
+    }),
+  },
+  night: {
+    label: "Night Shift Low",
+    hourly: Array.from({ length: 48 }, (_, h) => ({ tempC: 26, rhPct: 75, solarWm2: h >= 7 && h <= 19 ? 400 : 0, rainPct: 30 })),
+  },
+};
+
+function scenarioWeather(date: string, name: ScenarioName): Weather {
+  const hourly: WeatherSlot[] = SCENARIOS[name].hourly.map((w, i) => {
+    const hour = i % 24;
+    const day = Math.floor(i / 24);
+    const d = new Date(`${date}T00:00:00+00:00`).getTime() + day * 86_400_000;
+    const ds = new Date(d).toISOString().slice(0, 10);
+    return {
+      time: `${ds}T${String(hour).padStart(2, "0")}:00`,
+      hour,
+      tempC: w.tempC,
+      rhPct: w.rhPct,
+      solarWm2: w.solarWm2,
+      rainPct: w.rainPct,
+    };
+  });
+  const noonIdx = 12;
+  const noon = hourly[noonIdx];
+  return { current: { time: `${date}T12:00`, tempC: noon.tempC, rhPct: noon.rhPct, solarWm2: noon.solarWm2 }, hourly };
+}
 export const REST_OPTIONS = [15, 20, 30] as const;
 const SLOT_MIN = 5; // gcd of the rest options, so every rest length is a whole number of slots
 const MYT_OFFSET_MS = 8 * 3600_000;
@@ -31,6 +91,7 @@ export type TodayQuery = {
   restMin: 15 | 20 | 30;
   newWorker?: boolean;
   simulate: boolean;
+  scenario: ScenarioName | null;
   lang: Lang;
 };
 
@@ -77,7 +138,8 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   const restMin = Number(p.get("rest") ?? "30");
   if (!REST_OPTIONS.includes(restMin as 15)) return { ok: false, error: "rest must be 15, 20 or 30" };
   const sim = p.get("simulate");
-  if (sim !== null && sim !== "noon") return { ok: false, error: "simulate must be noon" };
+  const SIM_NAMES = ["noon", "rain", "extreme", "night"];
+  if (sim !== null && !SIM_NAMES.includes(sim)) return { ok: false, error: "simulate must be one of: " + SIM_NAMES.join(", ") };
   const lang = p.get("lang") ?? "en";
   if (lang !== "ms" && lang !== "en" && lang !== "zh" && lang !== "ta") {
     return { ok: false, error: "lang must be ms, en, zh or ta" };
@@ -112,7 +174,8 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
       ...(restedActualMin !== null ? { restedActualMin } : {}),
       restMin: restMin as 15 | 20 | 30,
       ...(newWorker ? { newWorker: true } : {}),
-      simulate: sim === "noon",
+      simulate: sim !== null,
+      scenario: (sim !== null ? sim : null) as ScenarioName | null,
       lang,
     },
   };
@@ -178,15 +241,7 @@ export function mytClock(now: Date): { date: string; min: number } {
   return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
 
-function simulatedWeather(date: string): Weather {
-  const hourly: WeatherSlot[] = Array.from({ length: 24 }, (_, hour) => ({
-    time: `${date}T${String(hour).padStart(2, "0")}:00`,
-    hour,
-    ...SIM_WEATHER,
-    rainPct: null,
-  }));
-  return { current: { time: `${date}T12:00`, ...SIM_WEATHER }, hourly };
-}
+
 
 /** Today's hours inside the shift; an hour missing from the forecast carries the previous hour's values. */
 function shiftHours(w: Weather, date: string, startMin: number, endMin: number): Map<number, WeatherSlot> {
@@ -419,10 +474,20 @@ export async function getToday(
   opts?: BuildTodayOpts,
 ): Promise<TodayPayload> {
   if (q.simulate) {
+    const scenario: ScenarioName = q.scenario ?? "noon";
+    // Anchor the simulated "now" inside the day's heat story:
+    // rain → just after the rain starts (relief visible), noon/extreme → just before the peak,
+    // night → after the shift start.
     const { date } = mytClock(now);
-    const noon = new Date(`${date}T12:00:00+08:00`);
-    const weather: CachedWeather = { grid: "simulated", fetchedAt: noon.toISOString(), weather: simulatedWeather(date) };
-    return buildToday(q, { now: noon, weather, earnings, spots: loadSpots() }, opts);
+    const anchors: Record<ScenarioName, string> = {
+      noon: `${date}T11:50:00+08:00`,
+      rain: `${date}T14:20:00+08:00`,
+      extreme: `${date}T10:50:00+08:00`,
+      night: `${date}T20:30:00+08:00`,
+    };
+    const now2 = new Date(anchors[scenario]);
+    const weather: CachedWeather = { grid: "simulated", fetchedAt: now2.toISOString(), weather: scenarioWeather(date, scenario) };
+    return buildToday(q, { now: now2, weather, earnings, spots: loadSpots() }, opts);
   }
 
   let resolvedQ = q;
