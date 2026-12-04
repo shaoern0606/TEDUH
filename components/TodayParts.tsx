@@ -158,9 +158,24 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
       {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
-            {col >= 0 && p.plan && restPos !== null && <p className="absolute -top-0.5 text-[12px] font-bold whitespace-nowrap text-teduh" style={{ left: `${restPos * 100}%`, transform: restPos > 0.85 ? "translateX(-100%)" : restPos > 0.6 ? "translateX(-50%)" : undefined }}>{t("restAt", { time: p.plan.restStart }, lang)}</p>}
+            {col >= 0 && p.plan && restPos !== null && (() => {
+              // Anchor: at the true rest minute, but never past the last bar's center —
+              // a rest starting at/after the last hour renders right-aligned on that bar.
+              const anchor = Math.min(restPos, col >= 0 ? (col + 0.5) / n : restPos);
+              return (
+                <p
+                  className="absolute -top-0.5 rounded-full bg-surface px-2 py-0.5 text-[12px] font-bold whitespace-nowrap text-teduh shadow-sm"
+                  style={{
+                    left: `${anchor * 100}%`,
+                    transform: anchor > 0.85 ? "translateX(-100%)" : anchor > 0.6 ? "translateX(-50%)" : "translateX(-50%)",
+                  }}
+                >
+                  {t("restAt", { time: p.plan.restStart }, lang)}
+                </p>
+              );
+            })()}
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="mt-3.5 block h-[38px] w-full" aria-hidden="true">
-              {col >= 0 && restPos !== null && restEndPos !== null && <rect x={restPos * n * 10} y={0} width={Math.max(6, (restEndPos - restPos) * n * 10)} height={50} rx={2} fill="#DCEFE6" />}
+              {col >= 0 && restPos !== null && restEndPos !== null && restPos < 1 && <rect x={restPos * n * 10} y={0} width={Math.max(6, (Math.min(restEndPos, 1) - restPos) * n * 10)} height={50} rx={2} fill="#DCEFE6" />}
               {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
               <polyline
                 points={f.map((h, i) => `${i * 10 + 5},${50 - Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)) * 46}`).join(" ")}
@@ -175,7 +190,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 );
               })()}
               {(() => {
-                if (restPos === null) return null;
+                if (restPos === null || restPos >= 0.97) return null;
                 return <line x1={restPos * n * 10} y1={0} x2={restPos * n * 10} y2={50} stroke="#0E6B4E" strokeWidth={1.5} opacity={0.9} />;
               })()}
               {(() => {
