@@ -172,14 +172,20 @@ export default function TungguPage() {
 
   async function quickLog(type: "water" | "rest") {
     unlockAudio();
+    // Rest presses set their own specific toast below (started / too-short / credited);
+    // the generic loggedRest must not overwrite them.
+    let skipGenericToast = false;
     if (type === "rest") {
       const result = toggleRest();
       if (result === -1) {
         setToast(t("restStarted", undefined, lang));
+        skipGenericToast = true;
       } else if (result === null) {
         setToast(t("restTooShort", undefined, lang));
+        skipGenericToast = true;
       } else {
         setToast(t("restCredited", { n: result, pct: Math.min(result * 3, 100) }, lang));
+        skipGenericToast = true;
       }
       void fetchToday();
     }
@@ -188,7 +194,7 @@ export default function TungguPage() {
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ type, level: today?.risk.level, hiC: today?.risk.hiC }),
     }).catch(() => null);
-    setToast(t(type === "water" ? "loggedWater" : "loggedRest", undefined, lang));
+    if (!skipGenericToast) setToast(t(type === "water" ? "loggedWater" : "loggedRest", undefined, lang));
   }
 
   const quickChips = [t("qChipRest", undefined, lang), t("qChipHeat", undefined, lang), t("qChipSpot", undefined, lang)];
