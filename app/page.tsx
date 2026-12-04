@@ -62,9 +62,11 @@ export default function HariIni() {
         try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
       }
       let restedAt: string | null = null;
-      restedAt = readRestAtToday();
+      let restedMin: number | null = null;
+      const rest = readRestAtToday();
+      if (rest) { restedAt = rest.startHM; restedMin = rest.minutes; }
       try {
-        const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt });
+        const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt, restedMin });
         const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
         if (!res.ok) throw new Error(String(res.status));
         const p = (await res.json()) as TodayPayload;

@@ -26,6 +26,8 @@ export type TodayQuery = {
   shiftEndMin: number;
   activeFromMin?: number;
   restedAtMin?: number;
+  /** Actual completed rest minutes (start/end timer); absent = use restMin preference. */
+  restedActualMin?: number;
   restMin: 15 | 20 | 30;
   newWorker?: boolean;
   simulate: boolean;
@@ -84,6 +86,9 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
   const activeFromMin = activeFromS ? toMin(activeFromS) : null;
   const restedAtS = p.get("restedAt");
   const restedAtMin = restedAtS ? toMin(restedAtS) : null;
+  // Actual rest duration from the start/end timer; falls back to the preference for old clients.
+  const restedMinN = Number(p.get("restedMin"));
+  const restedActualMin = Number.isFinite(restedMinN) && restedMinN >= 1 && restedMinN <= 120 ? Math.round(restedMinN) : null;
   const areaLabel = p.get("area")?.trim().slice(0, 80) || null;
   if (latS === null && lonS === null && !gridS && areaLabel) {
     const found = findArea(areaLabel);
@@ -104,6 +109,7 @@ export function parseTodayQuery(p: URLSearchParams): { ok: true; q: TodayQuery }
       shiftEndMin,
       ...(activeFromMin !== null ? { activeFromMin } : {}),
       ...(restedAtMin !== null ? { restedAtMin } : {}),
+      ...(restedActualMin !== null ? { restedActualMin } : {}),
       restMin: restMin as 15 | 20 | 30,
       ...(newWorker ? { newWorker: true } : {}),
       simulate: sim === "noon",
@@ -160,7 +166,7 @@ export type TodayPayload = {
   planState: "shift_over" | "no_shift" | null;
   /** MYT minutes since midnight at payload build time; anchors the "now" marker in the strip. */
   nowMin: number;
-  exposure: { pct: number; label: "heuristic" };
+  exposure: { pct: number; label: "heuristic"; creditedRestMin?: number };
   spot: NearestSpot | null;
   alertLine: Phrased;
   why: Phrased;
@@ -329,11 +335,14 @@ export async function buildToday(
   const past = drainStart === undefined ? [] : pastAll.filter((s) => s.startMin >= drainStart);
   const restIdx = new Set<number>();
   if (q.restedAtMin !== undefined) {
+    const restWindow = q.restedActualMin ?? q.restMin;
     past.forEach((s, i) => {
-      if (s.startMin >= q.restedAtMin! && s.startMin < q.restedAtMin! + q.restMin) restIdx.add(i);
+      if (s.startMin >= q.restedAtMin! && s.startMin < q.restedAtMin! + restWindow) restIdx.add(i);
     });
   }
   const exposurePct = past.length ? (projectExposure(100, past, SLOT_MIN, restIdx).at(-1) ?? 100) : 100;
+  // Post-rest feedback: the actual credited recharge so the tile can say cause + effect.
+  const restCreditedMin = q.restedActualMin ?? null;
 
   let plan: TodayPayload["plan"] = null;
   const consecutive = slots.every((s, i) => i === 0 || s.startMin - slots[i - 1].startMin === SLOT_MIN);
@@ -395,7 +404,7 @@ export async function buildToday(
     contextAfter,
     plan,
     planState: plan ? null : noFutureSlots || shiftSoonOver ? "shift_over" : slots.length === 0 ? "no_shift" : null,
-    exposure: { pct: Math.round(exposurePct), label: "heuristic" },
+    exposure: { pct: Math.round(exposurePct), label: "heuristic", ...(restCreditedMin ? { creditedRestMin: restCreditedMin } : {}) },
     spot,
     alertLine,
     why,

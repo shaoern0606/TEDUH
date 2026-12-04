@@ -6,7 +6,7 @@ import { getLiveCoords, readAreaCoords, type LatLon } from "@/lib/locationClient
 import type { TodayPayload } from "@/lib/today";
 import { todayUrl } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
-import { writeRestAtNow, readRestAtToday } from "@/lib/restAt";
+import { endRest, readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { HudStrip } from "@/components/HudStrip";
 import { VOICE_SPEED_KEY } from "@/components/SettingsSheet";
@@ -48,12 +48,15 @@ export default function TungguPage() {
     coordsRef.current = resolvedCoords;
     let activeFrom: string | null = null;
     let restedAt: string | null = null;
+    let restedMin: number | null = null;
     try {
       activeFrom = localStorage.getItem("teduh.shift");
-      restedAt = readRestAtToday();
+      const rest = readRestAtToday();
+      restedAt = rest?.startHM ?? null;
+      restedMin = rest?.minutes ?? null;
     } catch { /* ignore */ }
     try {
-      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: false, prefs, activeFrom, restedAt }), { cache: "no-store", headers: authHeaders() });
+      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: false, prefs, activeFrom, restedAt, restedMin }), { cache: "no-store", headers: authHeaders() });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);
@@ -107,8 +110,16 @@ export default function TungguPage() {
     try { localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
   }
 
-  function recordRestTime() {
-    writeRestAtNow();
+  const resting = restInProgressMin() !== null;
+
+  /** Toggle: start a rest session, or end it and credit the actual minutes. */
+  function toggleRest(): number | null {
+    if (resting) {
+      const mins = endRest();
+      return mins; // null = accidental tap (<1 min): session discarded
+    }
+    startRest();
+    return -1; // just started
   }
 
   async function submitVoice(input: { blob?: Blob; text?: string }) {
@@ -151,7 +162,7 @@ export default function TungguPage() {
       setTranscript(data.transcript ?? input.text ?? "");
       setReplyText(data.replyText ?? "");
       setLastAudio(data.audioBase64 ?? null);
-      if (data.logged === "rest") recordRestTime();
+      if (data.logged === "rest") { if (!resting) startRest(); }
       if (data.audioBase64 && !mute) playBase64Mp3(data.audioBase64);
       if (data.openUnwell) unwellRef.current?.showModal();
     } finally {
@@ -162,7 +173,14 @@ export default function TungguPage() {
   async function quickLog(type: "water" | "rest") {
     unlockAudio();
     if (type === "rest") {
-      recordRestTime();
+      const result = toggleRest();
+      if (result === -1) {
+        setToast(t("restStarted", undefined, lang));
+      } else if (result === null) {
+        setToast(t("restTooShort", undefined, lang));
+      } else {
+        setToast(t("restCredited", { n: result, pct: Math.min(result * 3, 100) }, lang));
+      }
       void fetchToday();
     }
     await fetch("/api/event", {
@@ -258,8 +276,8 @@ export default function TungguPage() {
         <button type="button" onClick={() => void quickLog("water")} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
           {t("drankWater", undefined, lang)}
         </button>
-        <button type="button" onClick={() => void quickLog("rest")} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
-          {t("rested", undefined, lang)}
+        <button type="button" onClick={() => void quickLog("rest")} className={`min-h-12 rounded-[14px] px-2 text-[14px] font-semibold ${resting ? "border border-[#E9B10A] bg-[#E9B10A]/20" : "border border-white/25 bg-white/10"}`}>
+          {resting ? `${t("restEndBtn", undefined, lang)} · ${restInProgressMin() ?? 0}m` : t("rested", undefined, lang)}
         </button>
       </div>
 

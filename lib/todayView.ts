@@ -17,6 +17,7 @@ export function todayUrl(o: {
   prefs?: (Pick<Prefs, "shiftStart" | "shiftEnd" | "restMin" | "lang"> & Partial<Pick<Prefs, "experience" | "area" | "useGps">>) | null;
   activeFrom?: string | null;
   restedAt?: string | null;
+  restedMin?: number | null;
 }): string {
   const p = new URLSearchParams();
   if (o.coords) {
@@ -33,6 +34,7 @@ export function todayUrl(o: {
   }
   if (o.activeFrom) p.set("activeFrom", o.activeFrom);
   if (o.restedAt) p.set("restedAt", o.restedAt);
+  if (o.restedMin) p.set("restedMin", String(Math.round(o.restedMin)));
   if (o.simulate) p.set("simulate", "noon");
   const qs = p.toString();
   return qs ? `/api/today?${qs}` : "/api/today";
