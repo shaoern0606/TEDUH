@@ -1,5 +1,5 @@
 // TEDUH Service Worker: offline shell (/, /tunggu, /pendapatan, /mula, /privasi) + Web Push + notificationclick.
-const CACHE = "teduh-shell-v1";
+const CACHE = "teduh-shell-v2";
 const SHELL = ["/", "/tunggu", "/pendapatan", "/mula", "/privasi", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
