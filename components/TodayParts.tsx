@@ -124,6 +124,20 @@ function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["w
         {k.hiC !== null && <span aria-hidden="true" className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded bg-ink" style={{ left: `${scaleMarkerPct(k.hiC)}%` }} />}
       </div>
       <ul className="mt-1 flex justify-between text-[12px] text-ink2">{(["low", "caution", "high", "very_high"] as const).map((l) => <li key={l}>{t(LEVEL_KEY[l], undefined, lang)}</li>)}</ul>
+
+      {/* Battery explainer: how Bateri Bahang moves, in the rider's own units (15-min blocks) */}
+      <div className="mt-4 rounded-[16px] bg-bg p-3">
+        <p className="text-[14px] font-bold">{t("batteryHowTitle", undefined, lang)}</p>
+        <p className="mt-1 text-[13px] leading-snug text-ink2">{t("batteryHowBase", undefined, lang)}</p>
+        <ul className="mt-1.5 space-y-1 text-[13px] leading-snug">
+          <li className="flex justify-between"><span>{t("batteryHowCaution", undefined, lang)}</span><span className="text-ink2">−3%</span></li>
+          <li className="flex justify-between"><span>{t("batteryHowHigh", undefined, lang)}</span><span className="text-ink2">−9%</span></li>
+          <li className="flex justify-between"><span>{t("batteryHowExtreme", undefined, lang)}</span><span className="text-ink2">−18%</span></li>
+          <li className="flex justify-between font-semibold text-teduh"><span>{t("batteryHowRest", undefined, lang)}</span><span>+3%/min</span></li>
+        </ul>
+        <p className="mt-2 text-[11px] leading-tight text-ink2">{t("batteryHowDisclaimer", undefined, lang)}</p>
+      </div>
+
       <p className="mt-3 text-[15px] leading-snug">{why.text}</p>
       <p className="mt-2 text-[12px] text-ink2">{t(String(why.source) === "ilmu" ? "whySourceIlmu" : "whySourceTemplate", undefined, lang)}</p>
       {level !== null && <p className="mt-1 text-[12px] leading-snug text-ink2">{t("hiLimitation", undefined, lang)}</p>}
