@@ -133,20 +133,15 @@ function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["w
 }
 
 export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim: boolean; onSim: () => void; lang?: UiLang }) {
-  // ±2 h of dimmed context bars around the shift, so riders see heat beyond their window.
-  const ctx = [...(p.contextBefore ?? []), ...p.forecast, ...(p.contextAfter ?? [])];
+  // Strip shows shift hours only — dimmed context bars were confusing to riders.
   const f = p.forecast;
-  const ctxN = ctx.length;
   const rm = barHeights(f);
-  const hs = rm
-    ? [...(p.contextBefore ?? []).map(() => 0.25), ...rm, ...(p.contextAfter ?? []).map(() => 0.25)]
-    : ctx.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
+  const hs = rm ?? f.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
   const col = p.plan ? restColumn(f, p.plan.restStart) : -1;
-  const offset = (p.contextBefore ?? []).length;
-  const n = Math.max(1, ctxN);
+  const n = Math.max(1, f.length);
   // Minute-accurate positions: badge/highlight sit where the rest actually starts, not at the hour bucket.
-  const restPos = p.plan ? stripPosition(ctx, p.plan.restStart) : null;
-  const restEndPos = p.plan ? stripPosition(ctx, p.plan.restEnd) : null;
+  const restPos = p.plan ? stripPosition(f, p.plan.restStart) : null;
+  const restEndPos = p.plan ? stripPosition(f, p.plan.restEnd) : null;
   // A flat curve (max-min < 0.5°C, e.g. the noon sim) has no meaningful "peak hour" —
   // announcing one would be misleading, so the marker and caption are suppressed.
   const peakPos = (() => {
@@ -166,7 +161,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
           {t("simToggle", undefined, lang)}
         </button>
       </div>
-      {ctx.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
+      {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
             {/* Badge row: fixed height above the chart, chip always fully inside the card */}
@@ -201,8 +196,8 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               })()}
               {(() => {
                 if (p.simulated) return null; // sim clock is fake; a dashed "now" would mislead
-                const first = ctx[0]?.hour.slice(0, 2);
-                const last = ctx[ctx.length - 1]?.hour.slice(0, 2);
+                const first = f[0]?.hour.slice(0, 2);
+                const last = f[f.length - 1]?.hour.slice(0, 2);
                 if (first === undefined || last === undefined) return null;
                 const startMin = Number(first) * 60;
                 const endMin = (Number(last) + 1) * 60;
@@ -237,16 +232,12 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
             })()}
           </div>
           <ul className="mt-6 flex">
-            {ctx.map((h, i) => {
-              const inShift = i >= offset && i < offset + f.length;
-              const isRestCol = i - offset === col;
-              return (
-                <li key={`${h.hour}-${i}`} className={`flex flex-1 flex-col items-center gap-0.5 ${isRestCol ? "font-bold text-teduh" : inShift ? "text-ink2" : "text-ink2/50"}`}>
-                  <span role="img" aria-label={t(LEVEL_KEY[h.level], undefined, lang)} className={`h-1.5 w-4/5 rounded-full ${inShift ? "" : "opacity-40"}`} style={{ background: LEVEL_COLOR[h.level] }} />
-                  <span className="text-[12px]">{h.hour.slice(0, 2)}</span>
-                </li>
-              );
-            })}
+            {f.map((h, i) => (
+              <li key={h.hour} className={`flex flex-1 flex-col items-center gap-0.5 ${i === col ? "font-bold text-teduh" : "text-ink2"}`}>
+                <span role="img" aria-label={t(LEVEL_KEY[h.level], undefined, lang)} className="h-1.5 w-4/5 rounded-full" style={{ background: LEVEL_COLOR[h.level] }} />
+                <span className="text-[12px]">{h.hour.slice(0, 2)}</span>
+              </li>
+            ))}
           </ul>
           {/* earnings CTA consolidated: the empty stats tile links to /pendapatan, so no second link here */}
         </>
