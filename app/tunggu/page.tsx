@@ -170,7 +170,7 @@ export default function TungguPage() {
     }
   }
 
-  async function quickLog(type: "water" | "rest") {
+  async function quickLog(type: "rest") {
     unlockAudio();
     // Rest presses set their own specific toast below (started / too-short / credited);
     // the generic loggedRest must not overwrite them.
@@ -194,7 +194,7 @@ export default function TungguPage() {
       headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ type, level: today?.risk.level, hiC: today?.risk.hiC }),
     }).catch(() => null);
-    if (!skipGenericToast) setToast(t(type === "water" ? "loggedWater" : "loggedRest", undefined, lang));
+    if (!skipGenericToast) setToast(t("loggedRest", undefined, lang));
   }
 
   const quickChips = [t("qChipRest", undefined, lang), t("qChipHeat", undefined, lang), t("qChipSpot", undefined, lang)];
@@ -275,12 +275,9 @@ export default function TungguPage() {
         </button>
       </form>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
           {mute ? t("unmute", undefined, lang) : t("mute", undefined, lang)}
-        </button>
-        <button type="button" onClick={() => void quickLog("water")} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
-          {t("drankWater", undefined, lang)}
         </button>
         <button type="button" onClick={() => void quickLog("rest")} className={`min-h-12 rounded-[14px] px-2 text-[14px] font-semibold ${resting ? "border border-[#E9B10A] bg-[#E9B10A]/20" : "border border-white/25 bg-white/10"}`}>
           {resting ? `${t("restEndBtn", undefined, lang)} · ${restInProgressMin() ?? 0}m` : t("rested", undefined, lang)}
