@@ -6,7 +6,7 @@ import { getLiveCoords, readAreaCoords, type LatLon } from "@/lib/locationClient
 import type { TodayPayload } from "@/lib/today";
 import { todayUrl } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
-import { endRest, readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
+import { readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { HudStrip } from "@/components/HudStrip";
 import { VOICE_SPEED_KEY } from "@/components/SettingsSheet";
@@ -42,7 +42,6 @@ export default function TungguPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const unwellRef = useRef<HTMLDialogElement>(null);
   const alertedRef = useRef<string | null>(null);
-  const demoRestStartedAt = useRef<number | null>(null);
 
   useEffect(() => {
     try {
@@ -129,39 +128,6 @@ export default function TungguPage() {
     try { localStorage.setItem(MUTE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
   }
 
-  // Rest state is read AFTER mount: localStorage isn't available during SSR, so reading it
-  // during render caused a hydration mismatch (server "Rested" vs client "End rest · 8m").
-  const [resting, setResting] = useState(false);
-  const [restMinShown, setRestMinShown] = useState(0);
-  useEffect(() => {
-    setResting(prefs.demoMode ? false : restInProgressMin() !== null);
-    demoRestStartedAt.current = null;
-  }, [prefs.demoMode]);
-  // keep the visible minute counter ticking while a rest is in progress
-  useEffect(() => {
-    if (!resting) return;
-    const id = setInterval(() => {
-      const mins = prefs.demoMode
-        ? (demoRestStartedAt.current === null ? 0 : Math.floor((Date.now() - demoRestStartedAt.current) / 60_000))
-        : (restInProgressMin() ?? 0);
-      setRestMinShown(mins);
-    }, 5_000);
-    return () => clearInterval(id);
-  }, [prefs.demoMode, resting]);
-
-  /** Toggle: start a rest session, or end it and credit the actual minutes. */
-  function toggleRest(): number | null {
-    if (resting) {
-      const mins = endRest();
-      setResting(false);
-      return mins; // null = accidental tap (<1 min): session discarded
-    }
-    startRest();
-    setResting(true);
-    setRestMinShown(0);
-    return -1; // just started
-  }
-
   async function submitVoice(input: { blob?: Blob; text?: string }) {
     unlockAudio();
     setBusy(true);
@@ -202,7 +168,7 @@ export default function TungguPage() {
       setTranscript(data.transcript ?? input.text ?? "");
       setReplyText(data.replyText ?? "");
       setLastAudio(data.audioBase64 ?? null);
-      if (data.logged === "rest") { if (!resting) startRest(); }
+      if (data.logged === "rest" && !prefs.demoMode && restInProgressMin() === null) startRest();
       if (data.audioBase64 && !mute) playBase64Mp3(data.audioBase64);
       if (data.openUnwell) unwellRef.current?.showModal();
     } finally {
@@ -234,48 +200,6 @@ export default function TungguPage() {
       window.speechSynthesis.speak(replyAudio);
     };
     window.speechSynthesis.speak(promptAudio);
-  }
-
-  async function quickLog(type: "rest") {
-    if (prefs.demoMode) {
-      if (resting) {
-        const mins = demoRestStartedAt.current === null ? 0 : Math.max(1, Math.floor((Date.now() - demoRestStartedAt.current) / 60_000));
-        demoRestStartedAt.current = null;
-        setResting(false);
-        setRestMinShown(0);
-        setToast(t("demoRestEnded", { n: mins }, lang));
-      } else {
-        demoRestStartedAt.current = Date.now();
-        setResting(true);
-        setRestMinShown(0);
-        setToast(t("demoRestStarted", undefined, lang));
-      }
-      return;
-    }
-    unlockAudio();
-    // Rest presses set their own specific toast below (started / too-short / credited);
-    // the generic loggedRest must not overwrite them.
-    let skipGenericToast = false;
-    if (type === "rest") {
-      const result = toggleRest();
-      if (result === -1) {
-        setToast(t("restStarted", undefined, lang));
-        skipGenericToast = true;
-      } else if (result === null) {
-        setToast(t("restTooShort", undefined, lang));
-        skipGenericToast = true;
-      } else {
-        setToast(t("restCredited", { n: result, pct: Math.min(result * 3, 100) }, lang));
-        skipGenericToast = true;
-      }
-      void fetchToday();
-    }
-    await fetch("/api/event", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ type, level: today?.risk.level, hiC: today?.risk.hiC }),
-    }).catch(() => null);
-    if (!skipGenericToast) setToast(t("loggedRest", undefined, lang));
   }
 
   const quickChips = [t("qChipRest", undefined, lang), t("qChipHeat", undefined, lang), t("qChipSpot", undefined, lang)];
@@ -375,14 +299,9 @@ export default function TungguPage() {
       </>
       )}
 
-      <div className={`grid gap-2 ${prefs.demoMode ? "grid-cols-1" : "grid-cols-2"}`}>
-        {!prefs.demoMode && <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
+      {!prefs.demoMode && <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
           {mute ? t("unmute", undefined, lang) : t("mute", undefined, lang)}
         </button>}
-        <button type="button" onClick={() => void quickLog("rest")} className={`min-h-12 rounded-[14px] px-2 text-[14px] font-semibold ${resting ? "border border-[#E9B10A] bg-[#E9B10A]/20" : "border border-white/25 bg-white/10"}`}>
-          {resting ? `${t("restEndBtn", undefined, lang)} · ${restMinShown}m` : t("rested", undefined, lang)}
-        </button>
-      </div>
 
       <UnwellOverlay ref={unwellRef} />
     </main>

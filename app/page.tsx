@@ -7,7 +7,7 @@ import { getLiveCoords, readAreaCoords, readCachedCoords } from "@/lib/locationC
 import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
-import { mytNowHM, readRestAtToday } from "@/lib/restAt";
+import { endRest, mytNowHM, readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { DEMO_LOCATION } from "@/lib/demo";
 import { AwningIcon, GearIcon } from "@/components/icons";
 import { SettingsSheet } from "@/components/SettingsSheet";
@@ -18,6 +18,11 @@ type View = { p: TodayPayload; ageMin: number | null; offline: boolean };
 
 const SHIFT_KEY = "teduh.shift";
 const DEMO_SHIFT_KEY = "teduh.demo.shift";
+const DEMO_REST_START_KEY = "teduh.demo.restStart";
+type RestNotice = {
+  key: "restStarted" | "restTooShort" | "restCredited" | "demoRestStarted" | "demoRestEnded";
+  vars?: Record<string, string | number>;
+};
 
 const DEMO_SCENARIOS = [
   { id: "noon", icon: "🔥", label: "demoScenarioNoon", description: "demoScenarioNoonDesc" },
@@ -51,9 +56,16 @@ export default function HariIni() {
   const sim = prefs.demoMode; // demo toggle lives in prefs — one switch for all tabs
   const setSim = (v: boolean | ((s: boolean) => boolean)) => {
     const next = typeof v === "function" ? v(sim) : v;
+    if (!next) {
+      try { sessionStorage.removeItem(DEMO_REST_START_KEY); } catch { /* ignore */ }
+      setRestNotice(null);
+    }
     updatePrefs({ ...prefs, demoMode: next, scenario: next ? (prefs.scenario ?? "noon") : null });
   };
   const [shiftStart, setShiftStart] = useState<string | null>(null);
+  const [resting, setResting] = useState(false);
+  const [restMinShown, setRestMinShown] = useState(0);
+  const [restNotice, setRestNotice] = useState<RestNotice | null>(null);
   const coords = useRef<Coords | undefined>(undefined);
   const lastLoadAt = useRef<number>(0);
   const settings = useRef<HTMLDialogElement>(null);
@@ -65,6 +77,35 @@ export default function HariIni() {
       else setShiftStart(null);
     } catch { /* ignore */ }
   }, [sim]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const syncRestState = () => {
+      if (sim) {
+        try {
+          const startedAt = Number(sessionStorage.getItem(DEMO_REST_START_KEY));
+          if (Number.isFinite(startedAt) && startedAt > 0) {
+            setResting(true);
+            setRestMinShown(Math.floor((Date.now() - startedAt) / 60_000));
+            return;
+          }
+        } catch { /* storage unavailable */ }
+        setResting(false);
+        setRestMinShown(0);
+      } else {
+        const mins = restInProgressMin();
+        setResting(mins !== null);
+        setRestMinShown(mins ?? 0);
+      }
+    };
+    syncRestState();
+    const timer = setInterval(syncRestState, 5_000);
+    window.addEventListener("focus", syncRestState);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", syncRestState);
+    };
+  }, [ready, sim]);
 
   const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
@@ -183,6 +224,50 @@ export default function HariIni() {
     }
   }
 
+  async function toggleRestTimer() {
+    setRestNotice(null);
+    if (sim) {
+      if (resting) {
+        let mins = 0;
+        try {
+          const startedAt = Number(sessionStorage.getItem(DEMO_REST_START_KEY));
+          if (Number.isFinite(startedAt) && startedAt > 0) mins = Math.max(1, Math.floor((Date.now() - startedAt) / 60_000));
+          sessionStorage.removeItem(DEMO_REST_START_KEY);
+        } catch { /* ignore */ }
+        setResting(false);
+        setRestMinShown(0);
+        setRestNotice({ key: "demoRestEnded", vars: { n: mins } });
+      } else {
+        try { sessionStorage.setItem(DEMO_REST_START_KEY, String(Date.now())); } catch { /* ignore */ }
+        setResting(true);
+        setRestMinShown(0);
+        setRestNotice({ key: "demoRestStarted" });
+      }
+      return;
+    }
+
+    if (resting) {
+      const mins = endRest();
+      setResting(false);
+      setRestMinShown(0);
+      setRestNotice(mins === null
+        ? { key: "restTooShort" }
+        : { key: "restCredited", vars: { n: mins, pct: Math.min(mins * 3, 100) } });
+      void load(false);
+    } else {
+      startRest();
+      setResting(true);
+      setRestMinShown(0);
+      setRestNotice({ key: "restStarted" });
+    }
+
+    void fetch("/api/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ type: "rest", level: view?.p.risk.level, hiC: view?.p.risk.hiC }),
+    }).catch(() => null);
+  }
+
   const p = view?.p;
   const locState = p?.location.labelState;
   // An unresolvable area must not be presented as the location we actually have weather for.
@@ -276,6 +361,17 @@ export default function HariIni() {
           <RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} />
           <RestStrip p={p} lang={lang} />
           <Stats p={p} lang={lang} shiftEnd={prefs.shiftEnd} />
+          <div className="mx-3 mt-2 space-y-1.5">
+            <button
+              type="button"
+              aria-pressed={resting}
+              onClick={() => void toggleRestTimer()}
+              className={`min-h-12 w-full rounded-[14px] text-[15px] font-bold ${resting ? "border border-[#E9B10A] bg-[#FFF4CC] text-ink" : "bg-teduh text-white"}`}
+            >
+              {resting ? `${t("restEndBtn", undefined, lang)} · ${restMinShown}m` : t("startRestBtn", undefined, lang)}
+            </button>
+            {restNotice && <p role="status" className="rounded-[12px] bg-surface px-3 py-2 text-[13px] font-medium text-ink2">{t(restNotice.key, restNotice.vars, lang)}</p>}
+          </div>
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button
