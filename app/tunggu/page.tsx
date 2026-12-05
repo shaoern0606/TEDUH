@@ -299,7 +299,7 @@ export default function TungguPage() {
       </>
       )}
 
-      {!prefs.demoMode && <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
+      {!prefs.demoMode && <button type="button" onClick={toggleMute} aria-pressed={mute} className="min-h-12 w-full rounded-[14px] border border-white/25 bg-white/10 px-2 text-[14px] font-semibold">
           {mute ? t("unmute", undefined, lang) : t("mute", undefined, lang)}
         </button>}
 
