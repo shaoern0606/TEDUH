@@ -203,7 +203,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                   const span = Math.max(1, Math.max(...his) - lo);
                   return f.map((h, i) => `${i * 10 + 5},${50 - (0.15 + 0.85 * ((h.hiC - lo) / span)) * 46}`).join(" ");
                 })()}
-                fill="none" stroke="#C21F1F" strokeWidth={1.5} strokeOpacity={rm ? 0.55 : 0.9} strokeLinejoin="round"
+                fill="none" stroke="#C21F1F" strokeWidth={1.5} strokeOpacity={rm ? 0.55 : 0.9} strokeLinejoin="round" vectorEffect="non-scaling-stroke"
               />
               {(() => {
                 if (peakPos === null || peakPos < 0) return null;
@@ -214,7 +214,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
               })()}
               {(() => {
                 if (restPos !== null && restPos < 0.97 && Math.floor(restPos * n) !== col)
-                  return <line x1={restPos * n * 10} y1={0} x2={restPos * n * 10} y2={50} stroke="#0E6B4E" strokeWidth={1.5} opacity={0.9} />;
+                  return <line x1={restPos * n * 10} y1={0} x2={restPos * n * 10} y2={50} stroke="#0E6B4E" strokeWidth={1.5} opacity={0.9} vectorEffect="non-scaling-stroke" />;
                 return null;
               })()}
               {(() => {
@@ -226,7 +226,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 const endMin = (Number(last) + 1) * 60;
                 if (p.nowMin < startMin || p.nowMin > endMin) return null;
                 const x = ((p.nowMin - startMin) / (endMin - startMin)) * n * 10;
-                return <line x1={x} y1={0} x2={x} y2={50} stroke="#0F2A23" strokeWidth={0.8} strokeDasharray="2 1.5" opacity={0.5} />;
+                return <line x1={x} y1={0} x2={x} y2={50} stroke="#0F2A23" strokeWidth={0.8} strokeDasharray="2 1.5" opacity={0.5} vectorEffect="non-scaling-stroke" />;
               })()}
             </svg>
             {/* Peak caption: right below the chart, anchored to the peak column but clamped to card edges */}
