@@ -65,11 +65,9 @@ export default function DemoPage() {
     // start from the saved scenario when demo mode is already on
     (prefs.scenario as (typeof SCENARIOS)[number]["id"]) ?? "noon",
   );
+  const [applied, setApplied] = useState(prefs.demoMode && prefs.scenario === scenario);
 
   useEffect(() => {
-    if (!prefs.demoMode || prefs.scenario !== scenario) {
-      updatePrefs({ ...prefs, demoMode: true, scenario });
-    }
     const exp = scenario === "extreme" ? "&exp=new" : "";
     const shift = scenario === "night" ? "&start=20:00&end=02:00" : "&start=10:00&end=21:00";
     void fetch(`/api/today?simulate=${scenario}${exp}${shift}&rest=30&lang=${lang}`, { cache: "no-store" })
@@ -78,7 +76,7 @@ export default function DemoPage() {
         if (d) setPayload(d);
       })
       .catch(() => null);
-  }, [lang, scenario, prefs, updatePrefs]);
+  }, [lang, scenario]);
 
 
 
@@ -117,7 +115,7 @@ export default function DemoPage() {
             key={sc.id}
             type="button"
             aria-pressed={scenario === sc.id}
-            onClick={() => setScenario(sc.id)}
+            onClick={() => { setScenario(sc.id); setApplied(false); }}
             className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[12px] border px-1 text-[12px] font-bold leading-tight ${scenario === sc.id ? "border-teduh bg-teduh text-white" : "border-line bg-surface text-ink"}`}
           >
             <span aria-hidden="true" className="text-[16px]">{sc.icon}</span>
@@ -129,6 +127,16 @@ export default function DemoPage() {
       <p role="status" className="rounded-[14px] bg-[#FFF4CC] px-3 py-2 text-[14px] font-bold text-[#0F2A23]">
         SIMULASI / SIMULATED — {SCENARIOS.find((x) => x.id === scenario)?.script}
       </p>
+      <button
+        type="button"
+        onClick={() => {
+          updatePrefs({ ...prefs, demoMode: true, scenario });
+          setApplied(true);
+        }}
+        className="min-h-12 w-full rounded-[14px] bg-teduh text-[14px] font-bold text-white"
+      >
+        {applied && prefs.scenario === scenario ? t("demoApplied", undefined, lang) : t("demoApplyBtn", undefined, lang)}
+      </button>
 
 
       {shown && (
