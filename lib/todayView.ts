@@ -18,6 +18,7 @@ export function todayUrl(o: {
   activeFrom?: string | null;
   restedAt?: string | null;
   restedMin?: number | null;
+  scenario?: string | null;
 }): string {
   const p = new URLSearchParams();
   if (o.coords) {
@@ -35,7 +36,7 @@ export function todayUrl(o: {
   if (o.activeFrom) p.set("activeFrom", o.activeFrom);
   if (o.restedAt) p.set("restedAt", o.restedAt);
   if (o.restedMin) p.set("restedMin", String(Math.round(o.restedMin)));
-  if (o.simulate) p.set("simulate", "noon");
+  if (o.simulate) p.set("simulate", o.scenario ?? "noon");
   const qs = p.toString();
   return qs ? `/api/today?${qs}` : "/api/today";
 }

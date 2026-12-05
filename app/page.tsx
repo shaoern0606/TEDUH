@@ -70,7 +70,7 @@ export default function HariIni() {
       const rest = readRestAtToday();
       if (rest) { restedAt = rest.startHM; restedMin = rest.minutes; }
       try {
-        const url = todayUrl({ coords: c, simulate, prefs, activeFrom, restedAt, restedMin });
+        const url = todayUrl({ coords: c, simulate: sim, prefs, activeFrom, restedAt, restedMin, scenario: sim ? (prefs.scenario ?? "noon") : null });
         const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
         if (!res.ok) throw new Error(String(res.status));
         const p = (await res.json()) as TodayPayload;

@@ -51,7 +51,7 @@ function linkedPlan() {
 }
 
 export default function DemoPage() {
-  const { prefs } = usePrefs();
+  const { prefs, updatePrefs } = usePrefs();
   const lang = prefs.lang;
   const [payload, setPayload] = useState<TodayPayload | null>(null);
   // Judge scenarios: one tap switches the whole app state (weather curve + plan + labels).
@@ -61,9 +61,15 @@ export default function DemoPage() {
     { id: "extreme", icon: "🆕", label: "New Rider", script: "Same day, new rider — TEDUH escalates a full level." },
     { id: "night", icon: "🌙", label: "Night", script: "Night is Low heat — no rest nagging. It stays quiet." },
   ] as const;
-  const [scenario, setScenario] = useState<(typeof SCENARIOS)[number]["id"]>("noon");
+  const [scenario, setScenario] = useState<(typeof SCENARIOS)[number]["id"]>(
+    // start from the saved scenario when demo mode is already on
+    (prefs.scenario as (typeof SCENARIOS)[number]["id"]) ?? "noon",
+  );
 
   useEffect(() => {
+    if (!prefs.demoMode || prefs.scenario !== scenario) {
+      updatePrefs({ ...prefs, demoMode: true, scenario });
+    }
     const exp = scenario === "extreme" ? "&exp=new" : "";
     const shift = scenario === "night" ? "&start=20:00&end=02:00" : "&start=10:00&end=21:00";
     void fetch(`/api/today?simulate=${scenario}${exp}${shift}&rest=30&lang=${lang}`, { cache: "no-store" })
@@ -72,7 +78,7 @@ export default function DemoPage() {
         if (d) setPayload(d);
       })
       .catch(() => null);
-  }, [lang, scenario]);
+  }, [lang, scenario, prefs, updatePrefs]);
 
 
 
