@@ -23,7 +23,8 @@ async function loadEarnings(req: Request): Promise<HourlyRow[] | null> {
 export async function GET(req: Request) {
   const parsed = parseTodayQuery(new URL(req.url).searchParams);
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
-  const earnings = await loadEarnings(req).catch(() => null);
+  // Simulation is public fixture data: don't query a rider's saved earnings in judge demo mode.
+  const earnings = parsed.q.simulate ? null : await loadEarnings(req).catch(() => null);
   const payload = await getToday(parsed.q, earnings);
   return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
 }

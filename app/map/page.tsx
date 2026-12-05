@@ -9,6 +9,7 @@ import Link from "next/link";
 import { getLiveCoords, readAreaCoords } from "@/lib/locationClient";
 import { t, type UiLang } from "@/lib/i18n";
 import { usePrefs } from "@/lib/usePrefs";
+import { DEMO_LOCATION, DEMO_SPOTS } from "@/lib/demo";
 
 type SpotPin = {
   name: string;
@@ -38,6 +39,14 @@ export default function MapPage() {
 
   useEffect(() => {
     if (!ready) return;
+    if (prefs.demoMode) {
+      setRider({ lat: DEMO_LOCATION.lat, lon: DEMO_LOCATION.lon });
+      setSpots(DEMO_SPOTS);
+      setSrc("DEMO · illustrative nearby places");
+      setErr(null);
+      setLoading(false);
+      return;
+    }
     (async () => {
       let c: { lat: number; lon: number } | null = null;
       const gps = await getLiveCoords();
@@ -106,6 +115,7 @@ export default function MapPage() {
   return (
     <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
       <p className="text-[11px] text-ink2" role="status">{loading ? t("loading", undefined, lang) + "…" : src}</p>
+      {prefs.demoMode && <p className="rounded-[12px] bg-[#FFF4CC] px-3 py-2 text-[13px] font-semibold text-ink">DEMO · Example places and distances, not live navigation. Confirm shade before resting.</p>}
       <header className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</Link>
@@ -144,7 +154,21 @@ export default function MapPage() {
 
       {mode === "map" && !loading && list.length > 0 && (
         <div className="relative overflow-hidden rounded-[18px] border border-line" style={{ height: "min(50dvh, 420px)" }}>
-          <div ref={mapDiv} className="h-full w-full" />
+          {prefs.demoMode ? (
+            <svg viewBox="0 0 360 240" role="img" aria-label="Illustrative map of sample places" className="h-full w-full bg-[#EAF1E8]">
+              <path d="M-10 170 C70 110 125 220 210 145 S330 110 375 30" fill="none" stroke="#C6D5C8" strokeWidth="24" />
+              <path d="M40 -10 C90 70 30 130 110 250 M230 -10 C185 70 300 120 250 250" fill="none" stroke="#FFFFFF" strokeWidth="13" />
+              <circle cx="182" cy="124" r="12" fill="#2563EB" stroke="white" strokeWidth="4" />
+              <text x="198" y="129" fontSize="12" fill="#0F2A23">You · sample</text>
+              <circle cx="118" cy="88" r="9" fill="#8FA39B" stroke="white" strokeWidth="3" />
+              <text x="54" y="72" fontSize="11" fill="#0F2A23">Petrol station</text>
+              <circle cx="260" cy="78" r="9" fill="#8FA39B" stroke="white" strokeWidth="3" />
+              <text x="232" y="58" fontSize="11" fill="#0F2A23">Shop</text>
+              <circle cx="243" cy="177" r="9" fill="#8FA39B" stroke="white" strokeWidth="3" />
+              <text x="251" y="194" fontSize="11" fill="#0F2A23">Hall</text>
+              <text x="12" y="224" fontSize="10" fill="#52635C">Illustration only · not for navigation</text>
+            </svg>
+          ) : <div ref={mapDiv} className="h-full w-full" />}
         </div>
       )}
 
@@ -163,10 +187,10 @@ export default function MapPage() {
                 {sp.tier === "verified" ? t("spotVerified", undefined, lang) : t("spotUnverified", undefined, lang)}
                 <span> · {t((TYPE_KEY[sp.type] ?? "spotOther") as Parameters<typeof t>[0], undefined, lang)}</span>
               </p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              {prefs.demoMode ? <p className="mt-2 text-[12px] font-semibold text-ink2">Sample location · directions disabled</p> : <div className="mt-3 grid grid-cols-2 gap-2">
                 <a href={sp.waze} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-[14px] bg-teduh text-[15px] font-bold text-white">{t("waze", undefined, lang)}</a>
                 <a href={sp.gmaps} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-[14px] border border-teduh bg-surface text-[15px] font-bold text-teduh">{t("gmaps", undefined, lang)}</a>
-              </div>
+              </div>}
             </div>
           ))}
           <p className="px-1 text-[12px] leading-snug text-ink2">{t("mapLegend", undefined, lang)}</p>

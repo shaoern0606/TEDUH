@@ -282,7 +282,6 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
         <div className="flex flex-wrap justify-between gap-2 pt-2 text-[14px] font-semibold text-teduh">
           <Link href="/privasi" className="underline">{t("privacyLink", undefined, lang)}</Link>
           <Link href="/mula" className="underline">{t("onboardingLink", undefined, lang)}</Link>
-          <Link href="/demo" className="underline">{t("demoLink", undefined, lang)}</Link>
           <Link href="/ai" className="underline">{t("aiLink", undefined, lang)}</Link>
         </div>
       </div>

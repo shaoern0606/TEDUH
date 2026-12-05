@@ -10,6 +10,7 @@ import { assessRisk, LEVEL_LABEL, type EscalationReason, type Level } from "@/li
 import { loadSpots, nearestSpot, type NearestSpot, type Spot } from "@/lib/spots";
 import { findNearbyOsmSpots, reverseAreaName, forwardAreaSearch } from "@/lib/osm";
 import { getWeather, type CachedWeather, type Weather, type WeatherSlot } from "@/lib/weather";
+import { DEMO_EARNINGS, DEMO_SPOTS } from "@/lib/demo";
 
 export const DEFAULT_LOCATION = { lat: 3.1073, lon: 101.6067, label: "Petaling Jaya" } as const;
 export const SIM_WEATHER = { tempC: 34, rhPct: 60, solarWm2: 750 } as const;
@@ -69,9 +70,9 @@ function scenarioWeather(date: string, name: ScenarioName): Weather {
       rainPct: w.rainPct,
     };
   });
-  const noonIdx = 12;
-  const noon = hourly[noonIdx];
-  return { current: { time: `${date}T12:00`, tempC: noon.tempC, rhPct: noon.rhPct, solarWm2: noon.solarWm2 }, hourly };
+  const currentHour: Record<ScenarioName, number> = { noon: 12, rain: 14, extreme: 10, night: 20 };
+  const current = hourly[currentHour[name]];
+  return { current: { time: `${date}T${String(currentHour[name]).padStart(2, "0")}:00`, tempC: current.tempC, rhPct: current.rhPct, solarWm2: current.solarWm2 }, hourly };
 }
 export const REST_OPTIONS = [15, 20, 30] as const;
 const SLOT_MIN = 5; // gcd of the rest options, so every rest length is a whole number of slots
@@ -447,8 +448,8 @@ export async function buildToday(
   return {
     simulated: q.simulate,
     simulatedLabel: q.simulate ? "SIMULASI / SIMULATED" : null,
-    // Sim weather is fixed at noon; anchor "now" there (clamped into the shift) so the strip marker matches the simulated clock.
-    nowMin: q.simulate ? Math.min(Math.max(12 * 60, q.shiftStartMin), q.shiftEndMin) : nowMin,
+    // Keep the timeline marker aligned with each scenario's simulated time, clamped into the rider's shift.
+    nowMin: q.simulate ? Math.min(Math.max(nowMin, q.shiftStartMin), q.shiftEndMin) : nowMin,
     location: {
       lat: q.lat,
       lon: q.lon,
@@ -490,7 +491,8 @@ export async function getToday(
     };
     const now2 = new Date(anchors[scenario]);
     const weather: CachedWeather = { grid: "simulated", fetchedAt: now2.toISOString(), weather: scenarioWeather(date, scenario) };
-    return buildToday(q, { now: now2, weather, earnings, spots: loadSpots() }, opts);
+    // Demo mode must be deterministic and must not expose a rider's real earnings.
+    return buildToday(q, { now: now2, weather, earnings: DEMO_EARNINGS, spots: DEMO_SPOTS }, { ...opts, skipPhrase: true });
   }
 
   let resolvedQ = q;

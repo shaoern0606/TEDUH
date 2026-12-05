@@ -146,11 +146,10 @@ function WhySheet({ p, why, ref, lang }: { p: TodayPayload; why: TodayPayload["w
   );
 }
 
-export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim: boolean; onSim: () => void; lang?: UiLang }) {
+export function RestStrip({ p, lang = "ms" }: { p: TodayPayload; lang?: UiLang }) {
   // Strip shows shift hours only — dimmed context bars were confusing to riders.
   const f = p.forecast;
   const rm = barHeights(f);
-  const hs = rm ?? f.map((h) => Math.min(1, Math.max(0.08, h.hiC / SCALE_MAX_C)));
   const col = p.plan ? restColumn(f, p.plan.restStart) : -1;
   const n = Math.max(1, f.length);
   // Minute-accurate positions: badge/highlight sit where the rest actually starts, not at the hour bucket.
@@ -169,11 +168,11 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
     <section className="mx-3 mt-2 rounded-[18px] bg-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[15px] font-bold">{t("restTitle", undefined, lang)} <span className="text-[12px] font-normal text-ink2">{t("restSub", undefined, lang)}</span></h2>
-        <button type="button" aria-pressed={sim} onClick={onSim} className="-my-2 flex min-h-12 items-center gap-1.5 text-[12px] font-semibold text-ink2">
-          <span aria-hidden="true" className={`relative h-4 w-7 rounded-full ${sim ? "bg-teduh" : "bg-line"}`}><span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white ${sim ? "left-3.5" : "left-0.5"}`} /></span>
-          {t("simToggle", undefined, lang)}
-        </button>
       </div>
+      {f.length > 0 && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] leading-tight text-ink2" aria-label={t("restSub", undefined, lang)}>
+        <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-[2px] w-4 shrink-0 bg-[#C21F1F]" />{t("chartHeatLegend", undefined, lang)}</span>
+        <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm bg-[#4A5F58]" />{t(rm ? "chartEarningsLegend" : "chartNoEarningsLegend", undefined, lang)}</span>
+      </div>}
       {f.length === 0 ? <p className="py-3 text-[14px] text-ink2">{t("noForecast", undefined, lang)}</p> : (
         <>
           <div className="relative mt-1">
@@ -193,7 +192,11 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
             </div>
             <svg viewBox={`0 0 ${n * 10} 50`} preserveAspectRatio="none" className="block h-[38px] w-full" aria-hidden="true">
               {col >= 0 && col < n && <rect x={col * 10} y={0} width={10} height={50} rx={2} fill="#E7F1E7" opacity={0.85} />}
-              {hs.map((h, i) => <rect key={i} x={i * 10 + 2} y={50 - h * 46} width={6} height={h * 46} rx={1.5} fill={i === col ? "#0E6B4E" : rm ? "#4A5F58" : "#B9C9C1"} />)}
+              {f.map((hour, i) => {
+                if (hour.expRmPerHour === null) return <rect key={i} x={i * 10 + 2} y={47.5} width={6} height={2.5} rx={1.25} fill="#B9C9C1" />;
+                const height = (rm?.[i] ?? 0) * 46;
+                return <rect key={i} x={i * 10 + 2} y={50 - height} width={6} height={height} rx={1.5} fill={i === col ? "#0E6B4E" : "#4A5F58"} />;
+              })}
               <polyline
                 points={(() => {
                   // Normalize within the day's own HI range so real variation stays visible
@@ -236,8 +239,8 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
                 const his = f.map((h) => h.hiC);
                 if (f.length === 0) return null;
                 return (
-                  <p className="mt-1 text-center text-[12px] font-semibold text-[#C21F1F]">
-                    ▲ {t("flatAllDay", { temp: Math.round(Math.max(...his)) }, lang)}
+                  <p className="mt-1 text-center text-[12px] font-medium text-ink2">
+                    {t("flatAllDay", { temp: Math.round(Math.max(...his)) }, lang)}
                   </p>
                 );
               }
@@ -269,7 +272,7 @@ export function RestStrip({ p, sim, onSim, lang = "ms" }: { p: TodayPayload; sim
   );
 }
 
-export function Stats({ p, lang = "ms", sim = false, onSim, shiftEnd }: { p: TodayPayload; lang?: UiLang; sim?: boolean; onSim?: () => void; shiftEnd?: string }) {
+export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: UiLang; shiftEnd?: string }) {
   const plan = p.plan;
   // F4: derive the countdown client-side so it ticks between fetches instead of freezing on a
   // stale minutesUntil. Hooks must run before the no-plan early return.
@@ -283,11 +286,6 @@ export function Stats({ p, lang = "ms", sim = false, onSim, shiftEnd }: { p: Tod
     return (
       <div className="mx-3 mt-2 rounded-[16px] bg-surface p-3 text-[14px] text-ink2">
         <p>{shiftOver ? t("planShiftOver", { end: shiftEnd ?? "" }, lang) : t("noPlan", undefined, lang)}</p>
-        {!sim && onSim && !shiftOver && (
-          <button type="button" onClick={onSim} className="mt-2 min-h-12 w-full rounded-[14px] bg-teduh font-bold text-white">
-            {t("trySimBtn", undefined, lang)}
-          </button>
-        )}
       </div>
     );
   }
@@ -392,14 +390,18 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
               </span>
             </p>
             {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
-            <div className="mt-1.5 flex flex-col">
-              <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
-                {t("openWaze", undefined, lang)} <span aria-hidden="true">→</span>
-              </a>
-              <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
-                {t("openMaps", undefined, lang)} <span aria-hidden="true">→</span>
-              </a>
-            </div>
+            {p.simulated ? (
+              <p className="mt-1.5 text-[11px] font-semibold text-ink2">Sample place · directions disabled</p>
+            ) : (
+              <div className="mt-1.5 flex flex-col">
+                <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
+                  {t("openWaze", undefined, lang)} <span aria-hidden="true">→</span>
+                </a>
+                <a href={s.gmaps} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
+                  {t("openMaps", undefined, lang)} <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            )}
           </>
         )}
       </div>

@@ -8,6 +8,7 @@ import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
 import { mytNowHM, readRestAtToday } from "@/lib/restAt";
+import { DEMO_LOCATION } from "@/lib/demo";
 import { AwningIcon, GearIcon } from "@/components/icons";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
@@ -16,6 +17,14 @@ type Coords = { lat: number; lon: number } | null;
 type View = { p: TodayPayload; ageMin: number | null; offline: boolean };
 
 const SHIFT_KEY = "teduh.shift";
+const DEMO_SHIFT_KEY = "teduh.demo.shift";
+
+const DEMO_SCENARIOS = [
+  { id: "noon", icon: "🔥", label: "demoScenarioNoon", description: "demoScenarioNoonDesc" },
+  { id: "rain", icon: "🌧️", label: "demoScenarioRain", description: "demoScenarioRainDesc" },
+  { id: "extreme", icon: "🆕", label: "demoScenarioNew", description: null },
+  { id: "night", icon: "🌙", label: "demoScenarioNight", description: null },
+] as const;
 
 function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: boolean; lang: UiLang }) {
   const warn = stale || ageMin === null;
@@ -34,6 +43,7 @@ function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: bo
 export default function HariIni() {
   const { prefs, hasSaved, ready, updatePrefs } = usePrefs();
   const lang = prefs.lang;
+  const selectedScenario = DEMO_SCENARIOS.find((scenario) => scenario.id === (prefs.scenario ?? "noon"));
   const [view, setView] = useState<View | null>(null);
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -41,7 +51,7 @@ export default function HariIni() {
   const sim = prefs.demoMode; // demo toggle lives in prefs — one switch for all tabs
   const setSim = (v: boolean | ((s: boolean) => boolean)) => {
     const next = typeof v === "function" ? v(sim) : v;
-    updatePrefs({ ...prefs, demoMode: next });
+    updatePrefs({ ...prefs, demoMode: next, scenario: next ? (prefs.scenario ?? "noon") : null });
   };
   const [shiftStart, setShiftStart] = useState<string | null>(null);
   const coords = useRef<Coords | undefined>(undefined);
@@ -50,10 +60,11 @@ export default function HariIni() {
 
   useEffect(() => {
     try {
-      const s = localStorage.getItem(SHIFT_KEY);
+      const s = localStorage.getItem(sim ? DEMO_SHIFT_KEY : SHIFT_KEY);
       if (s) setShiftStart(s);
+      else setShiftStart(null);
     } catch { /* ignore */ }
-  }, []);
+  }, [sim]);
 
   const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
@@ -63,14 +74,18 @@ export default function HariIni() {
     const fetchToday = async (c: Coords): Promise<boolean> => {
       let activeFrom = activeOverride;
       if (activeFrom === undefined) {
-        try { activeFrom = localStorage.getItem(SHIFT_KEY); } catch { activeFrom = null; }
+        try { activeFrom = localStorage.getItem(simulate ? DEMO_SHIFT_KEY : SHIFT_KEY); } catch { activeFrom = null; }
       }
       let restedAt: string | null = null;
       let restedMin: number | null = null;
-      const rest = readRestAtToday();
+      const rest = simulate ? null : readRestAtToday();
       if (rest) { restedAt = rest.startHM; restedMin = rest.minutes; }
       try {
-        const url = todayUrl({ coords: c, simulate: sim, prefs, activeFrom, restedAt, restedMin, scenario: sim ? (prefs.scenario ?? "noon") : null });
+        const scenario = simulate ? (prefs.scenario ?? "noon") : null;
+        const effectivePrefs = simulate
+          ? { ...prefs, area: DEMO_LOCATION.label, useGps: false, experience: scenario === "extreme" ? "new" as const : "mid" as const, ...(scenario === "night" ? { shiftStart: "20:00", shiftEnd: "02:00" } : {}) }
+          : prefs;
+        const url = todayUrl({ coords: c, simulate, prefs: effectivePrefs, activeFrom, restedAt, restedMin, scenario });
         const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
         if (!res.ok) throw new Error(String(res.status));
         const p = (await res.json()) as TodayPayload;
@@ -81,6 +96,11 @@ export default function HariIni() {
         setView({ p, ageMin: p.risk.dataAgeMin, offline: false });
         return true;
       } catch {
+        if (simulate) {
+          setView(null);
+          setFailed(true);
+          return false;
+        }
         let raw: string | null = null;
         try { raw = localStorage.getItem(CACHE_KEY); } catch { /* blocked */ }
         const cachedView = readCache(raw);
@@ -93,7 +113,9 @@ export default function HariIni() {
     let gpsWarnNext = false;
     // Prefer last-known coords immediately; GPS (8s worst case) must never block the first paint.
     const cached = readCachedCoords();
-    if (prefs.useGps || !prefs.area) {
+    if (simulate) {
+      resolvedCoords = { lat: DEMO_LOCATION.lat, lon: DEMO_LOCATION.lon };
+    } else if (prefs.useGps || !prefs.area) {
       if (cached) resolvedCoords = cached;
       const gps = await getLiveCoords();
       if (gps.ok) {
@@ -122,6 +144,7 @@ export default function HariIni() {
 
   useEffect(() => {
     if (!ready) return;
+    if (sim) setView(null);
     void load(sim);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void load(sim);
@@ -137,21 +160,22 @@ export default function HariIni() {
   }, [load, ready, sim]);
 
   async function toggleShift() {
+    const shiftKey = sim ? DEMO_SHIFT_KEY : SHIFT_KEY;
     if (shiftStart) {
-      try { localStorage.removeItem(SHIFT_KEY); } catch { /* ignore */ }
+      try { localStorage.removeItem(shiftKey); } catch { /* ignore */ }
       setShiftStart(null);
       void load(sim, null);
-      await fetch("/api/event", {
+      if (!sim) await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ type: "shift_end", level: view?.p.risk.level }),
       }).catch(() => null);
     } else {
       const now = mytNowHM(); // MYT, matching the server’s shift-minute math
-      try { localStorage.setItem(SHIFT_KEY, now); } catch { /* ignore */ }
+      try { localStorage.setItem(shiftKey, now); } catch { /* ignore */ }
       setShiftStart(now);
       void load(sim, now);
-      await fetch("/api/event", {
+      if (!sim) await fetch("/api/event", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ type: "shift_start", level: view?.p.risk.level }),
@@ -185,6 +209,36 @@ export default function HariIni() {
         <span className="ml-auto">{p && <DataAgeChip ageMin={view?.ageMin ?? null} stale={stale} lang={lang} />}</span>
         <button type="button" aria-label={t("settings", undefined, lang)} onClick={() => settings.current?.showModal()} className="grid h-12 w-12 place-items-center rounded-[14px] text-ink2"><GearIcon /></button>
       </header>
+      {sim && (
+        <section aria-label={t("demoChooseScenario", undefined, lang)} className="mx-3 mb-2 rounded-[16px] bg-surface p-2.5">
+          <p className="mb-2 text-[12px] font-bold text-ink2">{t("demoChooseScenario", undefined, lang)}</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {DEMO_SCENARIOS.map((scenario) => {
+              const selected = (prefs.scenario ?? "noon") === scenario.id;
+              return (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setView(null);
+                    updatePrefs({ ...prefs, demoMode: true, scenario: scenario.id });
+                  }}
+                  className={`flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-[12px] border px-1 text-center text-[11px] font-bold leading-tight ${selected ? "border-teduh bg-teduh text-white" : "border-line bg-bg text-ink"}`}
+                >
+                  <span aria-hidden="true" className="text-[17px]">{scenario.icon}</span>
+                  {t(scenario.label, undefined, lang)}
+                </button>
+              );
+            })}
+          </div>
+          {selectedScenario?.description && (
+            <p className="mt-2 rounded-[10px] bg-bg px-2.5 py-2 text-[12px] leading-snug text-ink2">
+              {t(selectedScenario.description, undefined, lang)}
+            </p>
+          )}
+        </section>
+      )}
       {!hasSaved && (
         <div className="mx-3 mb-2 space-y-1.5">
           <p className="text-[12px] font-semibold text-ink2">{t("firstRunHint", undefined, lang)}</p>
@@ -220,8 +274,8 @@ export default function HariIni() {
       {p ? (
         <>
           <RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} />
-          <RestStrip p={p} sim={sim} onSim={() => setSim((s) => !s)} lang={lang} />
-          <Stats p={p} lang={lang} sim={sim} onSim={() => setSim(true)} shiftEnd={prefs.shiftEnd} />
+          <RestStrip p={p} lang={lang} />
+          <Stats p={p} lang={lang} shiftEnd={prefs.shiftEnd} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button

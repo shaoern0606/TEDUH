@@ -162,7 +162,7 @@ describe("getToday", () => {
     expect(t.alertLine.text).toMatch(/^Cannot confirm current heat risk/);
   });
 
-  it("simulate=noon uses the fixed 34°C / 60% / 750 W/m² at 12:00, labelled SIMULASI, without fetching", async () => {
+  it("simulate=noon uses fixed weather and fictional earnings, labelled SIMULASI, without external fetching", async () => {
     const f = vi.fn();
     vi.stubGlobal("fetch", f);
     const t = await getToday({ ...base, simulate: true }, null, NOW);
@@ -170,6 +170,8 @@ describe("getToday", () => {
     expect(t.simulated).toBe(true);
     expect(t.simulatedLabel).toBe("SIMULASI / SIMULATED");
     expect(t.risk).toMatchObject({ tempC: 34, rhPct: 60, solarWm2: 750, dataAgeMin: 0, ageState: "fresh", level: "high" });
-    expect(t.plan?.restStart).toBe("12:00");
+    expect(t.plan?.restStart).toBe("14:00");
+    expect(t.plan?.basis).toBe("posterior_1_days");
+    expect(t.plan?.expectedLossRM).not.toBeNull();
   });
 });

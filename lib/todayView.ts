@@ -26,8 +26,9 @@ export function todayUrl(o: {
     p.set("lon", o.coords.lon.toFixed(3));
   }
   if (o.prefs) {
-    p.set("start", o.prefs.shiftStart);
-    p.set("end", o.prefs.shiftEnd);
+    const nightDemo = o.simulate && o.scenario === "night";
+    p.set("start", nightDemo ? "20:00" : o.prefs.shiftStart);
+    p.set("end", nightDemo ? "02:00" : o.prefs.shiftEnd);
     p.set("rest", String(o.prefs.restMin));
     p.set("lang", apiLang(o.prefs.lang));
     if (o.prefs.experience === "new") p.set("exp", "new");
