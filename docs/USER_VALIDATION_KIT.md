@@ -16,9 +16,10 @@ bermula di kawasan ________________, memahami dan bersetuju bahawa:
    tanpa sebarang akibat.
 2. Aplikasi ini BUKAN alat perubatan. Sekiranya saya rasa tidak sihat semasa ujian, saya akan
    berhenti ujian dan menghubungi 999 jika perlu.
-3. Semasa ujian, TEDUH akan menyimpan secara tanpa nama: masa rehat, masa minum air, tahap
-   haba yang ditunjukkan, dan (jika saya pilih untuk muat naik) jumlah pendapatan dari tangkapan
-   skrin — selepas nama dan ID saya dibuang. Tangkapan skrin sendiri tidak disimpan.
+3. Semasa ujian, TEDUH akan menyimpan secara tanpa nama: masa syif dan rehat,
+   tahap haba yang ditunjukkan, amaran yang dihantar, dan (jika saya pilih untuk
+   memasukkan) jumlah pendapatan sejam — selepas nama dan ID saya dibuang.
+   Tangkapan skrin sendiri tidak disimpan. Log dipadam selepas 30 hari.
 4. Saya bersetuju untuk dirakam (suara/skrin) semasa sesi untuk tujuan dokumentasi demo.
    Rakaman tidak akan menunjukkan pendapatan atau lokasi rumah saya.
 5. Data tanpa nama ini boleh digunakan dalam hantaran hackathon ILMUcode: Jom Bina.
@@ -31,9 +32,10 @@ _______________, understand and agree that:
 1. I am volunteering to test the TEDUH app and may stop at any time without consequence.
 2. This app is NOT a medical device. If I feel unwell during testing, I will stop and call 999
    if needed.
-3. During testing, TEDUH will store anonymously: rest times, water-log times, the heat levels
-   shown, and (only if I choose to upload) earnings totals from screenshots — after my name and
-   ID are cropped out. The screenshots themselves are never stored.
+3. During testing, TEDUH will store anonymously: shift and rest times, the heat
+   levels shown, the alerts sent, and (only if I choose to enter them) hourly earnings
+   totals — after my name and ID are cropped out. The screenshots themselves are
+   never stored. Logs are deleted after 30 days.
 4. I agree to be recorded (voice/screen) during the session for demo documentation. Recordings
    will not show my earnings or my home location.
 5. This anonymised data may be used in the ILMUcode: Jom Bina hackathon submission.
@@ -86,4 +88,4 @@ a FAIL here is a finding, not a problem to hide.
 - Signed consent form (scan, keep offline)
 - 3+ screenshots of the rider's real earnings pages (name/ID cropped) → `eval/fixtures/ocr/`
 - 3+ short voice clips at a pickup spot → `eval/fixtures/asr/`
-- The anonymised event logs are collected automatically by the app (shift/rest/water events)
+- The anonymised event logs are collected automatically by the app (shift/rest events)
