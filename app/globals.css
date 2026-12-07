@@ -174,26 +174,3 @@ dialog::backdrop { background: rgb(15 42 35 / 0.55); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
-/* ===== Desktop phone frame (web only; mobile/touch devices never match) ===== */
-@media (min-width: 1024px) {
-  /* App column in app/layout.tsx: <div className="mx-auto min-h-dvh w-full max-w-[480px]"> */
-  div.mx-auto.max-w-\[480px\] {
-    margin-top: 24px;
-    margin-bottom: 24px;
-    min-height: calc(100dvh - 48px);
-    border-radius: 44px;
-    box-shadow:
-      0 0 0 10px #10241b,   /* device bezel */
-      0 0 0 13px #2c4437,   /* outer rim */
-      0 40px 90px -24px rgba(0, 0, 0, 0.4); /* lift off the desk */
-    overflow: hidden;
-    background: #fff;
-  }
-  /* Fixed bottom bar needs the same rounded look + offset to sit inside the frame */
-  nav.fixed.bottom-0 {
-    bottom: 24px;
-    border-radius: 0 0 44px 44px;
-    box-shadow: 0 -8px 30px -10px rgba(0, 0, 0, 0.12);
-  }
-}
