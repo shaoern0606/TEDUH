@@ -175,6 +175,15 @@ export default function OnboardingPage() {
           <section className="space-y-4">
             <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("notifyLabel", undefined, lang)}</h1>
             <p className="text-[15px] leading-snug text-ink2">{t("notifyDesc", undefined, lang)}</p>
+            {/* Set expectations before asking: riders allow alerts they trust not to spam them. */}
+            <ul className="space-y-1.5 rounded-[14px] bg-surface p-3 text-[14px] leading-snug">
+              {(lang === "ms"
+                ? ["Satu peringatan bila syif anda bermula.", "Bila panas naik ke Bahaya, dan sebelum masa rehat terbaik: masa, kos RM, tempat teduh.", "Paling banyak 6 amaran satu syif. Tiada lagi suruh rehat selepas anda rehat.", "Boleh tutup bila-bila masa dalam Tetapan."]
+                : ["One reminder when your shift starts.", "When heat rises to Danger, and before your best rest: the time, the RM cost, the nearest shade.", "At most 6 alerts a shift. No more rest nudges once you've rested.", "Turn them off any time in Settings."]
+              ).map((line) => (
+                <li key={line} className="flex gap-2"><span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-teduh" />{line}</li>
+              ))}
+            </ul>
             <button
               type="button"
               onClick={async () => {

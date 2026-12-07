@@ -52,14 +52,14 @@ export default function MapPage() {
       const gps = await getLiveCoords();
       if (gps.ok) {
         c = { lat: gps.lat, lon: gps.lon };
-        setSrc(`GPS ${c.lat.toFixed(3)},${c.lon.toFixed(3)}`);
+        setSrc(lang === "ms" ? "Dekat lokasi GPS anda" : "Near your GPS location");
       } else {
         c = readAreaCoords(prefs.area);
         if (c) {
-          setSrc(`area ${prefs.area}`);
+          setSrc(lang === "ms" ? `Dekat ${prefs.area}` : `Near ${prefs.area}`);
         } else {
           c = { lat: 3.1073, lon: 101.6067 };
-          setSrc(`default PJ (gps: ${gps.reason})`);
+          setSrc(lang === "ms" ? "GPS tiada · menunjukkan Petaling Jaya" : "No GPS · showing Petaling Jaya");
         }
       }
       setRider(c);
@@ -68,7 +68,7 @@ export default function MapPage() {
         if (!res.ok) throw new Error();
         const d = (await res.json()) as { spots: SpotPin[] };
         setSpots(d.spots);
-        setSrc((s0) => `${s0} → ${d.spots.length} spots`);
+        setSrc((s0) => `${s0} · ${d.spots.length} ${lang === "ms" ? "tempat" : d.spots.length === 1 ? "place" : "places"}`);
         setErr(null);
       } catch {
         setErr("network");

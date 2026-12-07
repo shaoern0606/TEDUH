@@ -305,14 +305,24 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
   return (
     <>
     <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
-      <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : t("restAt", { time: plan.restStart }, lang)}</span></div>
+      <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : (lang === "ms" ? `rehat hingga ${plan.restEnd}` : `rest until ${plan.restEnd}`)}</span></div>
       {busy ? (
         <div className={tile}><b className={`${big} text-[#B13E0A]`}>{busy}</b><span className="text-[12px] leading-tight text-ink2">{t("lossBusy", undefined, lang)}</span></div>
       ) : (
         // the empty tile itself is the one earnings CTA: whole tile links to /pendapatan
         <Link href="/pendapatan" className={`${tile} block`}>
-          <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
-          <span className="text-[12px] leading-tight text-ink2">{t("addIncomeNote", undefined, lang)}</span>
+          {/* Once earnings exist the tile asks for more days, not for the first upload again. */}
+          {plan.basis.startsWith("posterior_") && !p.simulated ? (
+            <>
+              <b className={`${big} text-teduh underline`}>{lang === "ms" ? "Tambah lagi" : "Add more"}</b>
+              <span className="text-[12px] leading-tight text-ink2">{lang === "ms" ? "Setiap hari menjadikan kos lebih tepat untuk anda" : "Each day makes the cost more yours"}</span>
+            </>
+          ) : (
+            <>
+              <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
+              <span className="text-[12px] leading-tight text-ink2">{t("addIncomeNote", undefined, lang)}</span>
+            </>
+          )}
         </Link>
       )}
       <div className={tile}>

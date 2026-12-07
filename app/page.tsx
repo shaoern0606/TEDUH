@@ -7,6 +7,7 @@ import { getLiveCoords, readAreaCoords, readCachedCoords } from "@/lib/locationC
 import type { TodayPayload } from "@/lib/today";
 import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/todayView";
 import { usePrefs } from "@/lib/usePrefs";
+import { localEarningsHeaders } from "@/lib/localEarnings";
 import { endRest, mytNowHM, readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { DEMO_LOCATION } from "@/lib/demo";
 import { AwningIcon, GearIcon, MoonIcon, RainIcon, SproutIcon, SunIcon } from "@/components/icons";
@@ -169,7 +170,7 @@ export default function HariIni() {
           ? { ...prefs, area: DEMO_LOCATION.label, useGps: false, experience: scenario === "extreme" ? "new" as const : "mid" as const, ...(scenario === "night" ? { shiftStart: "20:00", shiftEnd: "02:00" } : {}) }
           : prefs;
         const url = todayUrl({ coords: c, simulate, prefs: effectivePrefs, activeFrom, restedAt, restedMin, scenario });
-        const res = await fetch(url, { cache: "no-store", headers: authHeaders() });
+        const res = await fetch(url, { cache: "no-store", headers: { ...authHeaders(), ...(simulate ? {} : localEarningsHeaders()) } });
         if (!res.ok) throw new Error(String(res.status));
         const p = (await res.json()) as TodayPayload;
         lastLoadAt.current = Date.now();

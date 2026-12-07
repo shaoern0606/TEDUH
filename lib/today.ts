@@ -237,6 +237,14 @@ export type TodayPayload = {
 };
 
 /** Minutes since local midnight and the local date in Malaysia (UTC+8, no DST). */
+/** Resolves with `fallback` if `p` has not settled within `ms`; `p` itself keeps running. */
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    p.then((v) => { clearTimeout(timer); resolve(v); }, () => { clearTimeout(timer); resolve(fallback); });
+  });
+}
+
 export function mytClock(now: Date): { date: string; min: number } {
   const t = new Date(now.getTime() + MYT_OFFSET_MS);
   return { date: t.toISOString().slice(0, 10), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
@@ -517,7 +525,9 @@ export async function getToday(
 
   const [weather, osmSpots, revLabel] = await Promise.all([
     getWeather(resolvedQ.lat, resolvedQ.lon, now),
-    findNearbyOsmSpots(resolvedQ.lat, resolvedQ.lon),
+    // Heat risk must never wait on the shade search (4 rate-limited Nominatim calls, ≥4.4 s cold).
+    // After 2.5 s Today answers with the curated spots; the search keeps warming its cache for /map.
+    withTimeout(findNearbyOsmSpots(resolvedQ.lat, resolvedQ.lon), process.env.VITEST ? 60_000 : 2_500, [] as Spot[]),
     resolvedQ.locationSource === "gps" && !resolvedQ.areaLabel
       ? reverseAreaName(resolvedQ.lat, resolvedQ.lon)
       : Promise.resolve(resolvedQ.areaLabel ?? null),

@@ -27,6 +27,10 @@ export async function POST(req: Request) {
   if (!auth) return Response.json({ error: "unauthorized" }, { status: 401 });
 
   const db = getSupabaseAdmin();
+  // Privacy promise on /privasi: event logs expire after 30 days. Enforced here, every run (cheap, indexed on at).
+  if (db) {
+    await db.from("events").delete().lt("at", new Date(Date.now() - 30 * 86_400_000).toISOString()).then(() => undefined, () => undefined);
+  }
   const vapidPub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const vapidPriv = process.env.VAPID_PRIVATE_KEY;
   if (!db || !vapidPub || !vapidPriv) {

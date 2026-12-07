@@ -539,7 +539,7 @@ const en: Record<StringKey, string> = {
   scanTooLarge: "Image too large (4MB limit). Retake the photo or enter manually below.",
   scanBadType: "File is not an image (JPG/PNG/WebP only). Try another format or enter manually.",
   curveTitle: "Recorded order income by hour",
-  curveBasis: "Based on {n} days of records. Improves daily.",
+  curveBasis: "Based on {n} day(s) of records. Improves daily.",
   curveCoverage: "Hours shown as – have no records, not RM0.",
   earningsWhyTitle: "Why save earnings?",
   earningsWhyBody: "Your order hours help TEDUH suggest rest at your quietest times. Optional - without records, Today still gives a safety-first heat plan. Saves are tied to this browser.",

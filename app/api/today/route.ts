@@ -20,11 +20,16 @@ async function loadEarnings(req: Request): Promise<HourlyRow[] | null> {
   return data.map((r) => ({ date: r.day, hour: r.hour, orders: r.orders, rm: Number(r.rm) })) as HourlyRow[];
 }
 
+import { EARNINGS_HEADER, parseEarnings } from "@/lib/localEarnings";
+
 export async function GET(req: Request) {
   const parsed = parseTodayQuery(new URL(req.url).searchParams);
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   // Simulation is public fixture data: don't query a rider's saved earnings in judge demo mode.
-  const earnings = parsed.q.simulate ? null : await loadEarnings(req).catch(() => null);
+  // Server copy first; otherwise the earnings saved on the rider's phone (sent as a header).
+  const earnings = parsed.q.simulate
+    ? null
+    : ((await loadEarnings(req).catch(() => null)) ?? parseEarnings(req.headers.get(EARNINGS_HEADER)));
   const payload = await getToday(parsed.q, earnings);
   return Response.json(payload, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,6 +1,7 @@
 // POST /api/voice/ask — ASR (webm/mp4) or typed text -> agent tools -> guard -> TTS. Never stores audio bytes.
 import { ensureDevice } from "@/lib/auth";
 import type { HourlyRow } from "@/lib/earnings";
+import { EARNINGS_HEADER, parseEarnings } from "@/lib/localEarnings";
 import { answerVoiceQuestion } from "@/lib/ilmu/agent";
 import { asrLangFor, transcribeAudio } from "@/lib/ilmu/asr";
 import { speakText } from "@/lib/ilmu/tts";
@@ -96,6 +97,9 @@ export async function POST(req: Request) {
       earnings = data.map((r) => ({ date: r.day, hour: r.hour, orders: r.orders, rm: Number(r.rm) }));
     }
   }
+
+  // Same rule as /api/today: fall back to the earnings saved on the rider's phone.
+  if (!earnings && !parsedQ.q.simulate) earnings = parseEarnings(req.headers.get(EARNINGS_HEADER));
 
   const today = await getToday(parsedQ.q, earnings, undefined, { skipPhrase: true });
   let transcript = transcriptInput;

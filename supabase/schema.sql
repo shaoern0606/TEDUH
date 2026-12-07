@@ -81,4 +81,4 @@ alter table ilmu_logs enable row level security;
 grant usage on schema public to service_role;
 grant all privileges on all tables in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
--- Retention: delete events older than 30 days (run weekly); "Padam data saya" cascades from users.
+-- Retention: /api/cron/check deletes events older than 30 days on every run; "Padam data saya" cascades from users.

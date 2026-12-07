@@ -9,6 +9,7 @@ import { usePrefs } from "@/lib/usePrefs";
 import { readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { HoldToTalk } from "@/components/HoldToTalk";
 import { HudStrip } from "@/components/HudStrip";
+import { localEarningsHeaders } from "@/lib/localEarnings";
 import { VOICE_SPEED_KEY } from "@/components/SettingsSheet";
 import { UnwellOverlay } from "@/components/UnwellOverlay";
 import { DEMO_LOCATION } from "@/lib/demo";
@@ -74,7 +75,7 @@ export default function TungguPage() {
       const effectivePrefs = prefs.demoMode
         ? { ...prefs, area: DEMO_LOCATION.label, useGps: false, experience: scenario === "extreme" ? "new" as const : "mid" as const, ...(scenario === "night" ? { shiftStart: "20:00", shiftEnd: "02:00" } : {}) }
         : prefs;
-      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: prefs.demoMode, prefs: effectivePrefs, activeFrom, restedAt, restedMin, scenario }), { cache: "no-store", headers: authHeaders() });
+      const res = await fetch(todayUrl({ coords: resolvedCoords, simulate: prefs.demoMode, prefs: effectivePrefs, activeFrom, restedAt, restedMin, scenario }), { cache: "no-store", headers: { ...authHeaders(), ...(prefs.demoMode ? {} : localEarningsHeaders()) } });
       if (!res.ok) return;
       const p = (await res.json()) as TodayPayload;
       setToday(p);
@@ -157,7 +158,7 @@ export default function TungguPage() {
       }
       if (prefs.experience === "new") fd.append("exp", "new");
 
-      const res = await fetch("/api/voice/ask", { method: "POST", headers: authHeaders(), body: fd });
+      const res = await fetch("/api/voice/ask", { method: "POST", headers: { ...authHeaders(), ...(prefs.demoMode ? {} : localEarningsHeaders()) }, body: fd });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
         if (data?.error === "empty_transcript") setToast(t("emptyTranscript", undefined, lang));

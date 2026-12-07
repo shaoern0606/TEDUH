@@ -1,7 +1,7 @@
 # TEDUH enhancements — 7 Dec 2026
 
-Branch: `feat/judge-polish` (3 commits on top of `42ffaf3`). No database migration needed.
-Checks on the final commit: **302 tests pass** (36 new), `tsc` clean, ESLint 0 errors, `next build` OK.
+Branch: `feat/judge-polish` (4 commits on top of `42ffaf3`). No database migration needed.
+Checks on the final commit: **306 tests pass** (40 new), `tsc` clean, ESLint 0 errors, `next build` OK.
 The demo flows were checked in a browser.
 
 ---
@@ -77,6 +77,41 @@ The demo flows were checked in a browser.
   - It falls back to the area name. Nothing is stored.
 - **UI:** emoji icons replaced by the app's line icons (sun, rain, sprout, moon).
 
+### Commit 4 — live-mode audit fixes (found by running every page with Demo mode OFF)
+The audit ran the real live code path offline: Open-Meteo/Nominatim were answered by a realistic Klang Valley day. These are the defects it found and what was done:
+
+| # | Defect in real use | Fix |
+|---|---|---|
+| 1 | **Earnings saved on the phone were ignored by the plan.** If the server save failed (or no DB), Earnings said "Rehat Murah updated" but Today still said "No earnings yet". | The phone's totals are sent in an `x-teduh-earnings` **header** (not the URL, so they stay out of logs). `/api/today` and `/api/voice/ask` use them when the server has none. Verified: the plan changed from "follows hottest hour" to "Rest 14:15 · lose RM5.39". |
+| 2 | **Heat risk waited on the shade search.** Four rate-limited Nominatim calls took ≥4.4 s on a cold start (up to ~36 s on timeouts) before Today could show anything. | The shade search is capped at 2.5 s for Today, which falls back to the curated spots; `/map` still does the full search and warms the cache. Measured: 4.4 s → 2.5 s cold, 0.02 s warm. |
+| 3 | **Privacy page promised "event logs expire after 30 days"**, but nothing deleted them (it was only an SQL comment). | Every cron run now deletes events older than 30 days. |
+| 4 | **Privacy page said location is rounded to ~1 km**, but requests use ~100 m (only the *saved* area is ~1 km). | The copy now states exactly what happens, plus the phone-earnings header and the emergency location share (EN/BM/ZH). |
+| 5 | **Onboarding asked for notification permission without saying what the rider would get.** | It now lists exactly what they will get: one shift reminder, Danger + best-rest alerts with time/RM/shade, max 6 a shift, off any time. |
+| 6 | The map showed a debug line (`GPS 3.107,101.607 → 4 spots`) in English even in BM. | Replaced with rider copy, e.g. "Near your GPS location · 4 places" / "Dekat lokasi GPS anda · 4 tempat". |
+| 7 | The no-earnings rest tile said "14:10 / Rest 14:10". | It now says "14:10 / rest until 14:40". |
+| 8 | "Based on 1 days" | "Based on 1 day(s)". |
+| 9 | After adding earnings, Today still said "Add earnings" (first-time wording). | It now says "Add more · Each day makes the cost more yours". |
+
+**Verified working in live mode:**
+- Today: risk, plan, countdown, chart, battery, shade, Waze/Maps links.
+- Start/End shift, with the battery audit line.
+- Start/End rest timer.
+- Earnings: manual entry → save → curve → Today plan.
+- Ask TEDUH: the 3 chips + typed question. A false "45°C" in the question is corrected to the computed 42°C.
+- Map list.
+- Onboarding: 4 steps.
+- Settings: notifications on/off, delete data.
+- Privacy, `/ai` (EN and BM).
+- Unwell: urgent path, 999 first, exact-location share.
+- No page errors in the console.
+
+**Not verifiable from the sandbox:**
+- real ILMU calls (vision OCR, ASR, TTS, agent)
+- real Supabase writes
+- real Web Push delivery
+
+Test these on the deployed preview (section 5).
+
 ## 4. Files
 
 | File | What |
@@ -93,6 +128,10 @@ The demo flows were checked in a browser.
 | `components/UnwellOverlay.tsx` | Exact-location share |
 | `components/SettingsSheet.tsx` | Notifications on/off |
 | `components/icons.tsx` | Rain, Moon, Sprout icons |
+| `lib/localEarnings.ts` (+ tests) | Phone earnings header codec (strict parse, 28 days, 300 rows max) |
+| `app/api/today/route.ts`, `app/api/voice/ask/route.ts` | Use phone earnings when the server has none |
+| `lib/today.ts` | 2.5 s cap on the shade search for Today |
+| `app/privasi/page.tsx`, `app/mula/page.tsx`, `supabase/schema.sql` | Accurate privacy copy, alert expectations, retention note |
 | `app/ai/page.tsx`, `app/map/page.tsx` | EN/BM copy |
 
 ## 5. How to verify after merging (10 min)
