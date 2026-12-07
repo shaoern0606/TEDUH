@@ -314,12 +314,12 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
           {/* Once earnings exist the tile asks for more days, not for the first upload again. */}
           {plan.basis.startsWith("posterior_") && !p.simulated ? (
             <>
-              <b className={`${big} text-teduh underline`}>{lang === "ms" ? "Tambah lagi" : "Add more"}</b>
+              <b className="block font-[family-name:var(--font-display)] text-[17px] leading-tight text-teduh underline">{lang === "ms" ? "Tambah lagi" : "Add more"}</b>
               <span className="text-[12px] leading-tight text-ink2">{lang === "ms" ? "Setiap hari menjadikan kos lebih tepat untuk anda" : "Each day makes the cost more yours"}</span>
             </>
           ) : (
             <>
-              <b className={`${big} text-teduh underline`}>{t("addIncomeTile", undefined, lang)}</b>
+              <b className="block font-[family-name:var(--font-display)] text-[17px] leading-tight text-teduh underline">{t("addIncomeTile", undefined, lang)}</b>
               <span className="text-[12px] leading-tight text-ink2">{t("addIncomeNote", undefined, lang)}</span>
             </>
           )}

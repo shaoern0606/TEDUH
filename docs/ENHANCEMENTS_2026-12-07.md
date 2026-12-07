@@ -1,6 +1,6 @@
 # TEDUH enhancements — 7 Dec 2026
 
-Branch: `feat/judge-polish` (5 commits on top of `42ffaf3`). No database migration needed.
+Branch: `feat/judge-polish` (7 commits on top of `42ffaf3`). No database migration needed.
 Checks on the final commit: **306 tests pass** (40 new), `tsc` clean, ESLint 0 errors, `next build` OK.
 The demo flows were checked in a browser.
 
