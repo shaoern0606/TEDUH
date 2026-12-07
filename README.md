@@ -12,7 +12,7 @@
 > protocol), `docs/LANGUAGE_REVIEW.md` (native-speaker review checklist — languages are
 > machine-guarded, human review pending).
 
-> **Evidence status (honest, updated 2026-12-04):** Real User profile, consent, screenshots and
+> **Evidence status (honest, updated 2026-12-07):** Real User profile, consent, screenshots and
 > field usage logs are **not yet collected** — they are pending, not done. OCR/ASR fixtures contain
 > labels only (no media yet), so those evals are unrun. Monte Carlo results are synthetic (SIMULATED).
 > Eligibility: the build was written with ILMUcode (see `docs/ilmucode-log.md` and `CREDITS.md`);
@@ -29,7 +29,8 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 ## Test in 60 Seconds
 1. On **`/` (`Today`)**, tap **Demo mode** in the header and pick the **Peak heat** scenario — the **SIMULATED** hot-noon scenario (`34°C`, `60% RH`, `750 W/m²` → `HI ≈ 42.2°C`), synthetic earnings curve, sample voice Q&A (Ask TEDUH tab) and sample Vision scan (Earnings tab). (`/demo` now just redirects to `/`.)
 2. Open **`/` (`Hari Ini`)** — tap `Kenapa?`, check the `Rehat Murah` strip (HI curve + peak marker), `Bateri Bahang`, and nearest shade spot (tap `Map` for the full list/map view), then tap **`Saya rasa tak sihat`** (`tel:999` is the first painted and focused element).
-3. Open **`/ai`** — inspect the ILMU model map, live 24 h `ilmu_logs` telemetry, and test the **Hallucination Guard** live (paste `"Sekarang 45°C, selamat untuk bekerja"` → rejected).
+3. Open **`/how`** — the full system on one page: architecture diagram, live ILMU/DB status, the 5 ILMU models vs the 8 math models, the 5 pipelines, and a **"Try the math"** Heat Index calculator using the same code the app uses.
+4. Open **`/ai`** — inspect the ILMU model map (EN/BM), live 24 h `ilmu_logs` telemetry, and test the **Hallucination Guard** live (paste `"Sekarang 45°C, selamat untuk bekerja"` → rejected, with the replacement template shown).
 
 ---
 
@@ -43,6 +44,8 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 7. **Rest alerts that work from the lock screen**: the push says when to rest, what it costs (from the rider's own earnings) and the nearest shade, e.g. `Rest at 14:00 (in 10 min) · costs ~RM5.04 · Shade: Petronas SS2 (410 m)`. **Start rest** / **Find shade** action buttons (Chrome/Android) start the rest timer or open the map. The rest-soon window covers a full 15-min cron interval and each planned rest is alerted once.
 8. **Shift summary + WhatsApp share**: ending a shift shows riding vs resting time, Heat Battery at the end, and whether the rider rested at the TEDUH time. "Share today's heat plan" sends the area's heat level and rest window to a WhatsApp group. It never includes the rider's RM figures.
 9. **Plan basis line**: under the rest cost, TEDUH says whether the cost is learned from the rider's own earnings (and from how many days) or follows heat only, so riders know how far to trust it.
+10. **Alert discipline (never troublesome)**: a cap of 6 alerts per shift (Extreme Danger always gets through), no rest nudges after the rider has rested, each planned rest alerted once, a "forecast changed" alert when the best rest moves ≥ 30 min, once-a-day shift reminder with a **Start shift** button, shifts auto-close 90 min past their end, and notifications-off really unsubscribes. The phone's saved earnings travel in a header (never the URL) so the plan works even without the database.
+11. **How it works (`/how`)**: architecture, every ILMU model's job vs the code's check on it, the 8 statistical models with their formulas, the 5 pipelines, live ILMU status and a Heat Index calculator — full transparency for judges and riders.
 
 ---
 
@@ -72,7 +75,7 @@ See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equ
 ## Limitations
 - Heat Index assumes shade; direct sun and new-worker escalation are a bounded `+1` step heuristic.
 - Weather is cached per ~1 km (`0.01°`) grid; forecasts over 60 min old cannot confirm current risk.
-- Web Push is best-effort (requires installed PWA on iOS 16.4+ and unrestricted battery settings on Android).
+- Web Push is best-effort (requires installed PWA on iOS 16.4+ and unrestricted battery settings on Android). The 15-min check runs via GitHub Actions cron (repo secrets required); Vercel's Hobby-plan cron provides a daily backup run — so a fresh deployment without the repo secrets alerts at most once a day.
 - Nearby spots come from live OpenStreetMap (Nominatim); availability depends on local tagging density, and the public endpoints can occasionally be slow — an empty list is an honest result, not a crash.
 - `Bateri Bahang` is a fixed-rate behaviour-shaping heuristic (like a car's fuel-range estimate), not a body measurement: direction is meaningful, exact percentages are not.
 - TEDUH is **not a medical device**. If you feel unwell, call **999** immediately.
@@ -83,7 +86,7 @@ See [`docs/risk-model.md`](docs/risk-model.md) for the exact NOAA Heat Index equ
 ```bash
 npm install
 cp .env.example .env.local   # fill Supabase & ILMU_API_KEY
-npm test                     # Vitest unit suite
+npm test                     # Vitest unit suite (306 tests)
 npm run build                # Next.js production build
 npm run eval:guard           # Hallucination guard evaluation
 npm run smoke:ilmu           # Verify ILMU /v1/models & all 5 models
