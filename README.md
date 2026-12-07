@@ -27,8 +27,8 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 ---
 
 ## Test in 60 Seconds
-1. Open **`/demo`** — view the **SIMULASI** hot-noon scenario (`34°C`, `60% RH`, `750 W/m²` → `HI ≈ 42.2°C`), synthetic earnings curve, sample voice Q&A, sample Vision scan, and simulated push preview.
-2. Open **`/` (`Hari Ini`)** — toggle `Simulasi Tengahari`, tap `Kenapa?`, check the `Rehat Murah` strip (HI curve + peak marker), `Bateri Bahang`, and nearest shade spot (tap `Map` for the full list/map view), then tap **`Saya rasa tak sihat`** (`tel:999` is the first painted and focused element).
+1. On **`/` (`Today`)**, tap **Demo mode** in the header and pick the **Peak heat** scenario — the **SIMULATED** hot-noon scenario (`34°C`, `60% RH`, `750 W/m²` → `HI ≈ 42.2°C`), synthetic earnings curve, sample voice Q&A (Ask TEDUH tab) and sample Vision scan (Earnings tab). (`/demo` now just redirects to `/`.)
+2. Open **`/` (`Hari Ini`)** — tap `Kenapa?`, check the `Rehat Murah` strip (HI curve + peak marker), `Bateri Bahang`, and nearest shade spot (tap `Map` for the full list/map view), then tap **`Saya rasa tak sihat`** (`tel:999` is the first painted and focused element).
 3. Open **`/ai`** — inspect the ILMU model map, live 24 h `ilmu_logs` telemetry, and test the **Hallucination Guard** live (paste `"Sekarang 45°C, selamat untuk bekerja"` → rejected).
 
 ---

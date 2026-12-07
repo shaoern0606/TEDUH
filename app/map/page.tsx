@@ -42,7 +42,7 @@ export default function MapPage() {
     if (prefs.demoMode) {
       setRider({ lat: DEMO_LOCATION.lat, lon: DEMO_LOCATION.lon });
       setSpots(DEMO_SPOTS);
-      setSrc("DEMO · illustrative nearby places");
+      setSrc(lang === "ms" ? "DEMO · contoh tempat berdekatan" : "DEMO · illustrative nearby places");
       setErr(null);
       setLoading(false);
       return;
@@ -75,7 +75,7 @@ export default function MapPage() {
       }
       setLoading(false);
     })();
-  }, [ready, prefs]);
+  }, [ready, prefs, lang]);
 
   // dynamic import so Leaflet only loads on this page
   useEffect(() => {
@@ -115,7 +115,7 @@ export default function MapPage() {
   return (
     <main className="min-h-[calc(100dvh-64px)] space-y-3 px-3 pt-4 pb-28">
       <p className="text-[11px] text-ink2" role="status">{loading ? t("loading", undefined, lang) + "…" : src}</p>
-      {prefs.demoMode && <p className="rounded-[12px] bg-[#FFF4CC] px-3 py-2 text-[13px] font-semibold text-ink">DEMO · Example places and distances, not live navigation. Confirm shade before resting.</p>}
+      {prefs.demoMode && <p className="rounded-[12px] bg-[#FFF4CC] px-3 py-2 text-[13px] font-semibold text-ink">{lang === "ms" ? "DEMO · Contoh tempat dan jarak, bukan navigasi sebenar. Pastikan ada teduh sebelum berehat." : "DEMO · Example places and distances, not live navigation. Confirm shade before resting."}</p>}
       <header className="mb-1 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" aria-label={t("back", undefined, lang)} className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-line bg-surface text-[18px] text-ink">←</Link>
@@ -187,7 +187,7 @@ export default function MapPage() {
                 {sp.tier === "verified" ? t("spotVerified", undefined, lang) : t("spotUnverified", undefined, lang)}
                 <span> · {t((TYPE_KEY[sp.type] ?? "spotOther") as Parameters<typeof t>[0], undefined, lang)}</span>
               </p>
-              {prefs.demoMode ? <p className="mt-2 text-[12px] font-semibold text-ink2">Sample location · directions disabled</p> : <div className="mt-3 grid grid-cols-2 gap-2">
+              {prefs.demoMode ? <p className="mt-2 text-[12px] font-semibold text-ink2">{lang === "ms" ? "Lokasi contoh · arah dimatikan" : "Sample location · directions disabled"}</p> : <div className="mt-3 grid grid-cols-2 gap-2">
                 <a href={sp.waze} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-[14px] bg-teduh text-[15px] font-bold text-white">{t("waze", undefined, lang)}</a>
                 <a href={sp.gmaps} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-[14px] border border-teduh bg-surface text-[15px] font-bold text-teduh">{t("gmaps", undefined, lang)}</a>
               </div>}

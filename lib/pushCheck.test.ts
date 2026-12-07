@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldSendAlert } from "./pushCheck";
+import { buildPushMessage, shouldSendAlert } from "./pushCheck";
 
 describe("shouldSendAlert (idempotent cron rule)", () => {
   const now = new Date("2026-12-03T06:10:00Z");
@@ -35,5 +35,70 @@ describe("shouldSendAlert (idempotent cron rule)", () => {
       now,
     });
     expect(res).toEqual({ send: true, reason: "rest_soon", urgent: false });
+  });
+});
+
+describe("rest-soon window and dedupe", () => {
+  const now = new Date("2026-12-03T06:10:00Z");
+
+  it("still fires when the 15-min cron lands 12 min before the rest", () => {
+    const res = shouldSendAlert({ prevLevel: "caution", nextLevel: "caution", lastAlertAt: null, minutesUntilRest: 12, now, restStart: "14:20" });
+    expect(res).toEqual({ send: true, reason: "rest_soon", urgent: false });
+  });
+
+  it("does not fire more than 15 min ahead", () => {
+    const res = shouldSendAlert({ prevLevel: "caution", nextLevel: "caution", lastAlertAt: null, minutesUntilRest: 16, now });
+    expect(res).toEqual({ send: false, reason: "no_trigger" });
+  });
+
+  it("does not alert twice for the same planned rest", () => {
+    const res = shouldSendAlert({
+      prevLevel: "high", nextLevel: "high", lastAlertAt: "2026-12-03T05:55:00Z", minutesUntilRest: 2, now,
+      restStart: "14:15", lastAlertRestStart: "14:15",
+    });
+    expect(res).toEqual({ send: false, reason: "already_alerted_for_rest" });
+  });
+
+  it("alerts again when the plan moved to a new rest time", () => {
+    const res = shouldSendAlert({
+      prevLevel: "high", nextLevel: "high", lastAlertAt: "2026-12-03T05:55:00Z", minutesUntilRest: 2, now,
+      restStart: "14:15", lastAlertRestStart: "13:30",
+    });
+    expect(res).toEqual({ send: true, reason: "rest_soon", urgent: true });
+  });
+});
+
+describe("buildPushMessage", () => {
+  const base = {
+    lang: "en" as const, reason: "rest_soon" as const, levelWord: "High risk", alertLine: "HIGH RISK. Rest at 14:00.",
+    restStart: "14:00", minutesUntil: 10, lossRM: 5.04, spotName: "Petronas SS2", spotDistanceM: 412,
+  };
+
+  it("puts time, cost and shade on the lock screen", () => {
+    const m = buildPushMessage(base);
+    expect(m.title).toBe("TEDUH · High risk");
+    expect(m.body).toBe("Rest at 14:00 (in 10 min) · costs ~RM5.04 · Shade: Petronas SS2 (410 m)");
+    expect(m.actions.map((a) => a.action)).toEqual(["rest", "shade"]);
+  });
+
+  it("says rest now at the start minute and writes BM", () => {
+    const m = buildPushMessage({ ...base, lang: "ms", minutesUntil: 0 });
+    expect(m.body).toBe("Rehat sekarang (14:00) · rugi ~RM5.04 · Teduh: Petronas SS2 (410 m)");
+    expect(m.actions[0].title).toBe("Mula rehat");
+  });
+
+  it("keeps the alert line first for a level rise, then cost and shade", () => {
+    const m = buildPushMessage({ ...base, reason: "level_rise" });
+    expect(m.body).toBe("HIGH RISK. Rest at 14:00.\nRest costs ~RM5.04 · Shade: Petronas SS2 (410 m)");
+  });
+
+  it("omits facts it does not have", () => {
+    const m = buildPushMessage({ ...base, reason: "level_rise", lossRM: null, spotName: null, spotDistanceM: null });
+    expect(m.body).toBe("HIGH RISK. Rest at 14:00.");
+  });
+
+  it("falls back to the alert line when there is no plan", () => {
+    const m = buildPushMessage({ ...base, restStart: null, spotName: null });
+    expect(m.body).toBe("HIGH RISK. Rest at 14:00.");
   });
 });

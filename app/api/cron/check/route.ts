@@ -1,7 +1,7 @@
 // POST /api/cron/check — idempotent 15-min heat/rest push check. Protected by Bearer CRON_SECRET.
 import { sendNotification, setVapidDetails } from "web-push";
 import type { HourlyRow } from "@/lib/earnings";
-import { shouldSendAlert } from "@/lib/pushCheck";
+import { buildPushMessage, shouldSendAlert } from "@/lib/pushCheck";
 import { LEVEL_LABEL, type Level } from "@/lib/risk";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { buildToday, DEFAULT_LOCATION, mytClock } from "@/lib/today";
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const now = new Date();
   const { data: shifts } = await db
     .from("shifts")
-    .select("id,user_id,last_level,last_alert_at")
+    .select("id,user_id,last_level,last_alert_at,planned_rest_start")
     .is("ended_at", null);
 
   if (!shifts || shifts.length === 0) {
@@ -96,24 +96,27 @@ export async function POST(req: Request) {
       lastAlertAt: s.last_alert_at ?? null,
       minutesUntilRest: today.plan?.minutesUntil ?? null,
       now,
+      restStart: today.plan?.restStart ?? null,
+      // Postgres `time` comes back as "HH:MM:SS"; the plan uses "HH:MM".
+      lastAlertRestStart: typeof s.planned_rest_start === "string" ? s.planned_rest_start.slice(0, 5) : null,
     });
 
     if (!decision.send) continue;
 
     const lvlWord = today.risk.level ? LEVEL_LABEL[today.risk.level][lang] : "TEDUH";
-    const bodyText =
-      decision.reason === "rest_soon" && today.plan
-        ? lang === "en"
-          ? `Rest at ${today.plan.restStart} (${today.plan.minutesUntil} min left). ${today.alertLine.text}`
-          : `Rehat ${today.plan.restStart} (${today.plan.minutesUntil} minit lagi). ${today.alertLine.text}`
-        : today.alertLine.text;
-
-    const payload = JSON.stringify({
-      title: `TEDUH · ${lvlWord}`,
-      body: bodyText,
-      url: "/tunggu",
-      urgency: decision.urgent ? "high" : "normal",
+    const msg = buildPushMessage({
+      lang,
+      reason: decision.reason,
+      levelWord: lvlWord,
+      alertLine: today.alertLine.text,
+      restStart: today.plan?.restStart ?? null,
+      minutesUntil: today.plan?.minutesUntil ?? null,
+      lossRM: today.plan?.expectedLossRM ?? null,
+      spotName: today.spot?.name ?? null,
+      spotDistanceM: today.spot?.distanceM ?? null,
     });
+
+    const payload = JSON.stringify({ ...msg, urgency: decision.urgent ? "high" : "normal" });
 
     let delivered = false;
     for (const sub of subs) {

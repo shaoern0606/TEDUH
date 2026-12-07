@@ -10,7 +10,7 @@
 
 ## 1. The hook
 
-> **"Your phone says 32°C. Your body feels 39°C. And every break costs you RM15."**
+> **"Your phone says 32°C. Your body feels 39°C."**
 
 TEDUH is the first heat tool that treats a rider's **income** as part of the safety problem. Weather apps tell him the temperature, and safety guides tell him to rest. Nothing tells him **which 30 minutes of today he can rest in without losing his lunch-rush money.**
 
@@ -41,7 +41,7 @@ Malaysian p-hailing riders work through dangerous humid heat because they are pa
 | Rest costs money | No tool knows the rider's income curve | **Rehat Murah**: rest slot chosen against *his own* earnings by hour (from screenshot) |
 | No hands free | Riders juggle 2–3 platform apps; can't type | **Mod Tunggu**: voice in (ILMU ASR, noisy, code-switched), voice out (ILMU TTS) |
 | Advice is generic | Same text for everyone | ILMU phrases the computed decision in his language; code owns every number |
-| "Tahan" culture | Pushing through is normal | Frame rest as *smart money*, not weakness: "Rest at 2:15, you lose ~RM3, not RM15" |
+| "Tahan" culture | Pushing through is normal | Frame rest as *smart money*, not weakness: "Rest at 2:15, you lose ~RM3" (the cost comes from his own earnings, not a guess) |
 
 ---
 

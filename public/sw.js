@@ -1,5 +1,5 @@
 // TEDUH Service Worker: offline shell (/, /tunggu, /pendapatan, /mula, /privasi) + Web Push + notificationclick.
-const CACHE = "teduh-shell-v2";
+const CACHE = "teduh-shell-v3";
 const SHELL = ["/", "/tunggu", "/pendapatan", "/mula", "/privasi", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -51,7 +51,11 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: "teduh-heat-alert",
+      // Same tag replaces the previous alert; renotify makes the replacement still buzz.
+      renotify: true,
       requireInteraction: data.urgency === "high",
+      // Action buttons show on Chrome/Android (max 2); other browsers ignore them and the body tap still works.
+      actions: Array.isArray(data.actions) ? data.actions.slice(0, 2) : [],
       data: { url: data.url || "/tunggu" },
     }),
   );
@@ -59,7 +63,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || "/tunggu";
+  const ACTION_URL = { rest: "/?action=rest", shade: "/map" };
+  const target = ACTION_URL[event.action] || (event.notification.data && event.notification.data.url) || "/tunggu";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const c of clients) {

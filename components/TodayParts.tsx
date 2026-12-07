@@ -276,11 +276,14 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
   const plan = p.plan;
   // F4: derive the countdown client-side so it ticks between fetches instead of freezing on a
   // stale minutesUntil. Hooks must run before the no-plan early return.
+  // Demo payloads run on a fixed scenario clock, not the device clock: ticking them against real
+  // time produced nonsense like "781 min until your rest" at night. Live payloads still tick.
   const [nowTick, setNowTick] = useState(() => mytMinutesNow());
   useEffect(() => {
+    if (p.simulated) return;
     const id = setInterval(() => setNowTick(mytMinutesNow()), 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [p.simulated]);
   if (!plan) {
     const shiftOver = p.planState === "shift_over";
     return (
@@ -290,7 +293,7 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
     );
   }
   const restMin = hmToMin(plan.restStart);
-  const liveUntil = restMin - nowTick;
+  const liveUntil = p.simulated ? plan.minutesUntil : restMin - nowTick;
   const restPassed = liveUntil <= -Math.max(15, 30); // well past the rest window, not just at it
   const atRest = liveUntil <= 0 && !restPassed;
   const loss = formatRM(plan.expectedLossRM);
@@ -391,7 +394,7 @@ export function Tiles({ p, lang = "ms", shiftActive = false }: { p: TodayPayload
             </p>
             {!verified && <p className="text-[12px] leading-tight text-ink2">{t("osmUnverifiedNote", undefined, lang)}</p>}
             {p.simulated ? (
-              <p className="mt-1.5 text-[11px] font-semibold text-ink2">Sample place · directions disabled</p>
+              <p className="mt-1.5 text-[11px] font-semibold text-ink2">{lang === "ms" ? "Tempat contoh · arah dimatikan" : "Sample place · directions disabled"}</p>
             ) : (
               <div className="mt-1.5 flex flex-col">
                 <a href={s.waze} target="_blank" rel="noopener noreferrer" className="flex min-h-8 items-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">

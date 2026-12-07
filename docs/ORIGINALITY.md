@@ -1,8 +1,8 @@
 # TEDUH Originality & Benchmark Audit
 
 Prepared per the strict review team's prompt, updated 2026-12-04 with named, verifiable sources.
-Current ILMUcode: Jom Bina winners are **not yet announced** (results due 2024-12-15 per project
-materials), so all benchmarks are verified winners from earlier, comparable competitions.
+Current ILMUcode: Jom Bina winners are **not yet announced** (Top 10 are judged after the 8 Dec 2026
+submission; finals in January 2027), so all benchmarks are verified winners from earlier, comparable competitions.
 
 ## 1. Benchmark: named winning projects and the abstract principles TEDUH adopts
 

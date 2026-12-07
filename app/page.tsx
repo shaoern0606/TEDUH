@@ -107,6 +107,26 @@ export default function HariIni() {
     };
   }, [ready, sim]);
 
+  // "Start rest" button on a push notification opens /?action=rest: start the timer straight
+  // away so the rider never has to find the button. Demo mode never touches real rest data.
+  useEffect(() => {
+    if (!ready) return;
+    let action: string | null = null;
+    try { action = new URLSearchParams(window.location.search).get("action"); } catch { /* ignore */ }
+    if (action !== "rest") return;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ }
+    if (sim || restInProgressMin() !== null) return;
+    startRest();
+    setResting(true);
+    setRestMinShown(0);
+    setRestNotice({ key: "restStarted" });
+    void fetch("/api/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ type: "rest", payload: { source: "push_action" } }),
+    }).catch(() => null);
+  }, [ready, sim]);
+
   const load = useCallback(async (simulate: boolean, activeOverride?: string | null) => {
     setFailed(false);
     setSlow(false);
@@ -359,7 +379,7 @@ export default function HariIni() {
       {p ? (
         <>
           <RiskCard p={p} locationLabel={label} lang={lang} onPickLocation={() => settings.current?.showModal()} />
-          <RestStrip p={p} lang={lang} />
+          {/* Glance order: verdict → when to rest and what it costs → the action → the chart that explains it. */}
           <Stats p={p} lang={lang} shiftEnd={prefs.shiftEnd} />
           <div className="mx-3 mt-2 space-y-1.5">
             <button
@@ -372,6 +392,7 @@ export default function HariIni() {
             </button>
             {restNotice && <p role="status" className="rounded-[12px] bg-surface px-3 py-2 text-[13px] font-medium text-ink2">{t(restNotice.key, restNotice.vars, lang)}</p>}
           </div>
+          <RestStrip p={p} lang={lang} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
           <div className="mx-3 mt-2">
             <button

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { t } from "@/lib/i18n";
+import { t, type UiLang } from "@/lib/i18n";
 import { usePrefs } from "@/lib/usePrefs";
 
 type StatsPayload = {
@@ -30,17 +30,74 @@ type GuardResponse = {
   template: string;
 };
 
-const MODEL_MAP = [
+type ModelRow = { feature: string; model: string; ilmu: string; code: string };
+
+const MODEL_MAP_EN: ModelRow[] = [
   { feature: "Earnings screenshot → rows", model: "ilmu-vision-v1.3", ilmu: "Reads order times & RM in JSON mode", code: "Validates HH:MM, RM 1–100, sen sum check, Gamma-Poisson posterior" },
-  { feature: "Voice input (Mod Tunggu)", model: "ilmu-asr-v4.2", ilmu: "Transcribes noisy BM/EN/ZH audio", code: "Accepts webm/mp4 ≤ 1 MB, passes language hint" },
+  { feature: "Voice input (Ask TEDUH)", model: "ilmu-asr-v4.2", ilmu: "Transcribes noisy BM/EN/ZH audio", code: "Accepts webm/mp4 ≤ 1 MB, passes language hint" },
   { feature: "Voice tool-calling agent", model: "ilmu-v3.1", ilmu: "Chooses tools & drafts 1–2 sentences", code: "Owns every number, runs hallucination guard, forces 999 on symptoms" },
-  { feature: "Alert line & Kenapa?", model: "ilmu-mini-v3.3", ilmu: "Phrases rider-friendly BM/EN copy", code: "Computes NOAA Heat Index, NWS/OSHA category, Rehat Murah & checks guard" },
+  { feature: "Alert line & Why?", model: "ilmu-mini-v3.3", ilmu: "Phrases rider-friendly BM/EN copy", code: "Computes NOAA Heat Index, NWS/OSHA category, Rehat Murah & checks guard" },
   { feature: "Spoken reply", model: "ilmu-tts-v2.1", ilmu: "Generates natural mp3 speech", code: "Pronunciation dict (TEDUH, RM), mute & text fallback" },
 ];
+
+const MODEL_MAP_MS: ModelRow[] = [
+  { feature: "Tangkapan skrin pendapatan → baris", model: "ilmu-vision-v1.3", ilmu: "Membaca masa pesanan & RM dalam mod JSON", code: "Sahkan HH:MM, RM 1–100, semakan jumlah sen, posterior Gamma-Poisson" },
+  { feature: "Input suara (Tanya TEDUH)", model: "ilmu-asr-v4.2", ilmu: "Transkrip audio BM/EN/ZH yang bising", code: "Terima webm/mp4 ≤ 1 MB, hantar petunjuk bahasa" },
+  { feature: "Ejen suara berpanggil-alat", model: "ilmu-v3.1", ilmu: "Pilih alat & draf 1–2 ayat", code: "Kod pegang semua nombor, jalankan pengawal halusinasi, paksa 999 jika ada simptom" },
+  { feature: "Ayat amaran & Kenapa?", model: "ilmu-mini-v3.3", ilmu: "Ungkap ayat mesra penghantar BM/EN", code: "Kira Indeks Haba NOAA, kategori NWS/OSHA, Rehat Murah & semak pengawal" },
+  { feature: "Jawapan suara", model: "ilmu-tts-v2.1", ilmu: "Jana suara mp3 semula jadi", code: "Kamus sebutan (TEDUH, RM), senyap & teks gantian" },
+];
+
+/** /ai page copy. The rider UI offers BM and EN; zh/ta fall back to EN here (judge-facing page). */
+const COPY_EN = {
+  map: MODEL_MAP_EN,
+  thFeature: "Feature",
+  thModel: "ILMU model",
+  thIlmu: "ILMU's job",
+  thCode: "Code's job",
+  safeTemplate: "used a checked template",
+  safeTemplateNote: "When ILMU is slow, unavailable or the guard rejects a reply, TEDUH shows a pre-checked template instead. Numbers never come from the model.",
+  smallSample: "Small sample: under 20 calls in 24 h, so these figures are not yet stable.",
+  loading: "Loading…",
+  transcript: "Transcript",
+  tools: "Tools",
+  reply: "Reply",
+  facts: "Reference facts: 34°C, 60%, feels like 42.2°C, rest 14:15–14:45, loss RM3.10.",
+  pass: "PASS",
+  rejected: "REJECTED",
+  replacement: "Replacement template",
+  evalGuard: "28 adversarial hallucination-guard cases",
+  evalOcr: "screenshot OCR accuracy",
+  evalAsr: "ASR word-error and intent rate",
+};
+type Copy = typeof COPY_EN;
+const COPY_MS: Copy = {
+  map: MODEL_MAP_MS,
+  thFeature: "Ciri",
+  thModel: "Model ILMU",
+  thIlmu: "Peranan ILMU",
+  thCode: "Peranan Kod",
+  safeTemplate: "guna templat tersemak",
+  safeTemplateNote: "Bila ILMU lambat, tiada, atau pengawal menolak jawapan, TEDUH papar templat yang sudah disemak. Nombor tidak pernah datang daripada model.",
+  smallSample: "Sampel kecil: kurang 20 panggilan dalam 24 jam, jadi angka ini belum stabil.",
+  loading: "Memuatkan…",
+  transcript: "Transkrip",
+  tools: "Alat",
+  reply: "Jawapan",
+  facts: "Fakta rujukan: 34°C, 60%, terasa 42.2°C, rehat 14:15–14:45, rugi RM3.10.",
+  pass: "LULUS",
+  rejected: "DITOLAK",
+  replacement: "Templat gantian",
+  evalGuard: "28 kes adversarial pengawal halusinasi",
+  evalOcr: "ketepatan OCR tangkapan skrin",
+  evalAsr: "kadar ralat perkataan & intent ASR",
+};
+const copyFor = (lang: UiLang): Copy => (lang === "ms" ? COPY_MS : COPY_EN);
 
 export default function AiPage() {
   const { prefs } = usePrefs();
   const lang = prefs.lang;
+  const c = copyFor(lang);
   const [stats, setStats] = useState<StatsPayload | null>(null);
   const [statsError, setStatsError] = useState(false);
   const [testText, setTestText] = useState("Sekarang 45°C, selamat untuk bekerja");
@@ -86,14 +143,14 @@ export default function AiPage() {
           <table className="w-full text-left text-[12px]">
             <thead className="bg-bg font-bold text-ink2">
               <tr>
-                <th className="p-2">Ciri</th>
-                <th className="p-2">Model ILMU</th>
-                <th className="p-2">Peranan ILMU</th>
-                <th className="p-2">Peranan Kod</th>
+                <th className="p-2">{c.thFeature}</th>
+                <th className="p-2">{c.thModel}</th>
+                <th className="p-2">{c.thIlmu}</th>
+                <th className="p-2">{c.thCode}</th>
               </tr>
             </thead>
             <tbody>
-              {MODEL_MAP.map((m) => (
+              {c.map.map((m) => (
                 <tr key={m.feature} className="border-t border-line align-top">
                   <td className="p-2 font-semibold">{m.feature}</td>
                   <td className="p-2 font-mono">{m.model}</td>
@@ -111,7 +168,7 @@ export default function AiPage() {
         {stats ? (
           <div className="grid grid-cols-2 gap-2 text-[14px]">
             <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.calls}</b> {t("aiCalls", undefined, lang)}</div>
-            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.fallbackRatePct}%</b> {t("aiFallbackRate", undefined, lang)}</div>
+            <div className="rounded-[12px] bg-bg p-2.5"><b>{stats.stats.fallbackRatePct}%</b> {c.safeTemplate}</div>
             <div className="rounded-[12px] bg-bg p-2.5">p50: <b>{stats.stats.p50Ms ?? "–"} ms</b></div>
             <div className="rounded-[12px] bg-bg p-2.5">p95: <b>{stats.stats.p95Ms ?? "–"} ms</b></div>
           </div>
@@ -123,21 +180,27 @@ export default function AiPage() {
             </button>
           </div>
         ) : (
-          <p className="text-[14px] text-ink2">Memuatkan...</p>
+          <p className="text-[14px] text-ink2">{c.loading}</p>
+        )}
+        {stats && (
+          <p className="text-[12px] leading-snug text-ink2">
+            {c.safeTemplateNote}
+            {stats.stats.calls < 20 && <> {c.smallSample}</>}
+          </p>
         )}
         {stats?.lastVoiceTurn && (
           <div className="rounded-[12px] bg-bg p-3 text-[13px]">
             <p className="font-bold">{t("aiLastTurn", undefined, lang)}</p>
-            <p>Transkrip: {stats.lastVoiceTurn.transcript ?? "–"}</p>
-            <p>Alat: {stats.lastVoiceTurn.toolTrace?.map((x) => x.tool).join(", ") ?? "–"}</p>
-            <p>Jawapan ({stats.lastVoiceTurn.source ?? "–"}): {stats.lastVoiceTurn.replyText ?? "–"}</p>
+            <p>{c.transcript}: {stats.lastVoiceTurn.transcript ?? "–"}</p>
+            <p>{c.tools}: {stats.lastVoiceTurn.toolTrace?.map((x) => x.tool).join(", ") ?? "–"}</p>
+            <p>{c.reply} ({stats.lastVoiceTurn.source ?? "–"}): {stats.lastVoiceTurn.replyText ?? "–"}</p>
           </div>
         )}
       </section>
 
       <section className="space-y-2 rounded-[18px] bg-surface p-3.5">
         <h2 className="text-[16px] font-bold">{t("aiGuardTitle", undefined, lang)}</h2>
-        <p className="text-[13px] text-ink2">Fakta rujukan: 34°C, 60%, terasa 42.2°C, rehat 14:15–14:45, rugi RM3.10.</p>
+        <p className="text-[13px] text-ink2">{c.facts}</p>
         <textarea
           rows={2}
           value={testText}
@@ -149,8 +212,8 @@ export default function AiPage() {
         </button>
         {guardRes && (
           <div className={`rounded-[12px] p-3 text-[14px] ${guardRes.ok ? "bg-teduh-soft text-teduh" : "bg-[#FDECEC] text-[#A51A1A]"}`}>
-            <p className="font-bold">{guardRes.ok ? "LULUS (PASS)" : `DITOLAK (REJECTED): ${guardRes.reason}`}</p>
-            {!guardRes.ok && <p className="mt-1 text-ink">Templat gantian: {guardRes.template}</p>}
+            <p className="font-bold">{guardRes.ok ? c.pass : `${c.rejected}: ${guardRes.reason}`}</p>
+            {!guardRes.ok && <p className="mt-1 text-ink">{c.replacement}: {guardRes.template}</p>}
           </div>
         )}
       </section>
@@ -158,9 +221,9 @@ export default function AiPage() {
       <section className="space-y-1.5 rounded-[18px] bg-surface p-3.5 text-[14px]">
         <h2 className="text-[16px] font-bold">{t("aiEvalTitle", undefined, lang)}</h2>
         <ul className="list-disc space-y-1 pl-5 text-ink2">
-          <li><code>eval/guard_eval.ts</code> — 28 kes adversarial pengawal halusinasi</li>
-          <li><code>eval/ocr_eval.ts</code> — ketepatan OCR tangkapan skrin (<code>eval/fixtures/ocr/</code>)</li>
-          <li><code>eval/asr_eval.ts</code> — kadar ralat perkataan & intent ASR (<code>eval/fixtures/asr/</code>)</li>
+          <li><code>eval/guard_eval.ts</code> — {c.evalGuard}</li>
+          <li><code>eval/ocr_eval.ts</code> — {c.evalOcr} (<code>eval/fixtures/ocr/</code>)</li>
+          <li><code>eval/asr_eval.ts</code> — {c.evalAsr} (<code>eval/fixtures/asr/</code>)</li>
           <li><code>prompts/vision-earnings.v1.md</code>, <code>agent.v1.md</code>, <code>alert.v1.md</code>, <code>explain.v1.md</code></li>
         </ul>
       </section>
