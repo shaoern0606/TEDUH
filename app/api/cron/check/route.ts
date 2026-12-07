@@ -21,6 +21,12 @@ function authOk(req: Request): boolean | "unconfigured" {
   return req.headers.get("authorization") === `Bearer ${secret}`;
 }
 
+// Vercel Cron triggers with GET; the GitHub Actions workflow uses POST. Accept both —
+// both are authenticated the same way, so accepting GET doesn't weaken the endpoint.
+export async function GET(req: Request) {
+  return POST(req);
+}
+
 export async function POST(req: Request) {
   const auth = authOk(req);
   if (auth === "unconfigured") return Response.json({ error: "cron_unconfigured" }, { status: 503 });
