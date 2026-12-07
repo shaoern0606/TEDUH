@@ -40,6 +40,9 @@ Malaysian delivery riders ride through high heat and humidity where air temperat
 4. **Saya rasa tak sihat (Overlay)**: `tel:999` first on first paint, 7-item MOH-aligned checklist (answers never stored), immediate red guidance or neutral rest advice, no AI.
 5. **Nearby rest spots (`/map`)**: Opened from the Hari Ini shade card or the Mod Tunggu HUD — list + interactive OpenStreetMap views, integrity tiers carried over (green = team-verified shade, grey = OSM candidate not yet checked), Waze/Google Maps deep links. Spots are resolved via Nominatim bounded search for any Malaysian location.
 6. **Onboarding (`/mula`), Settings (`Tetapan`), Privacy (`/privasi`), PWA Push (`sw.js`, `/api/cron/check`)**.
+7. **Rest alerts that work from the lock screen**: the push says when to rest, what it costs (from the rider's own earnings) and the nearest shade, e.g. `Rest at 14:00 (in 10 min) · costs ~RM5.04 · Shade: Petronas SS2 (410 m)`. **Start rest** / **Find shade** action buttons (Chrome/Android) start the rest timer or open the map. The rest-soon window covers a full 15-min cron interval and each planned rest is alerted once.
+8. **Shift summary + WhatsApp share**: ending a shift shows riding vs resting time, Heat Battery at the end, and whether the rider rested at the TEDUH time. "Share today's heat plan" sends the area's heat level and rest window to a WhatsApp group. It never includes the rider's RM figures.
+9. **Plan basis line**: under the rest cost, TEDUH says whether the cost is learned from the rider's own earnings (and from how many days) or follows heat only, so riders know how far to trust it.
 
 ---
 

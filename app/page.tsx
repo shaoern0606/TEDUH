@@ -11,7 +11,9 @@ import { endRest, mytNowHM, readRestAtToday, restInProgressMin, startRest } from
 import { DEMO_LOCATION } from "@/lib/demo";
 import { AwningIcon, GearIcon } from "@/components/icons";
 import { SettingsSheet } from "@/components/SettingsSheet";
-import { RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
+import { LEVEL_KEY, RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
+import { ShiftSummaryCard } from "@/components/ShiftSummary";
+import { shareText, summarizeShift, whatsappUrl, type ShiftSummary } from "@/lib/shiftSummary";
 
 type Coords = { lat: number; lon: number } | null;
 type View = { p: TodayPayload; ageMin: number | null; offline: boolean };
@@ -66,6 +68,10 @@ export default function HariIni() {
   const [resting, setResting] = useState(false);
   const [restMinShown, setRestMinShown] = useState(0);
   const [restNotice, setRestNotice] = useState<RestNotice | null>(null);
+  const [summary, setSummary] = useState<ShiftSummary | null>(null);
+  // Demo: a judge's tapped "shift" lasts seconds and restarts the battery, so the example summary
+  // uses the battery the scenario showed for a full morning before the shift button was tapped.
+  const demoBatteryPct = useRef<number | null>(null);
   const coords = useRef<Coords | undefined>(undefined);
   const lastLoadAt = useRef<number>(0);
   const settings = useRef<HTMLDialogElement>(null);
@@ -223,6 +229,31 @@ export default function HariIni() {
   async function toggleShift() {
     const shiftKey = sim ? DEMO_SHIFT_KEY : SHIFT_KEY;
     if (shiftStart) {
+      const p0 = view?.p;
+      if (p0) {
+        if (sim && demoBatteryPct.current === null) demoBatteryPct.current = p0.exposure.pct;
+        const minToHM = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        // Demo: show a complete example shift on the scenario clock (labelled SIMULATED), because
+        // the demo "shift" a judge just tapped lasts seconds. Live: the rider's real times only.
+        const demoNight = prefs.scenario === "night";
+        setSummary(sim
+          ? summarizeShift({
+              shiftStartHM: demoNight ? "20:00" : prefs.shiftStart,
+              endHM: demoNight ? "02:00" : prefs.shiftEnd,
+              rest: p0.plan ? { startHM: p0.plan.restStart, minutes: prefs.restMin } : null,
+              plannedRestHM: p0.plan?.restStart ?? null,
+              batteryPct: demoBatteryPct.current ?? p0.exposure.pct,
+              level: p0.risk.cannotConfirm ? null : p0.risk.level,
+            })
+          : summarizeShift({
+              shiftStartHM: shiftStart,
+              endHM: minToHM(p0.nowMin),
+              rest: readRestAtToday(),
+              plannedRestHM: p0.plan?.restStart ?? null,
+              batteryPct: p0.exposure.pct,
+              level: p0.risk.cannotConfirm ? null : p0.risk.level,
+            }));
+      }
       try { localStorage.removeItem(shiftKey); } catch { /* ignore */ }
       setShiftStart(null);
       void load(sim, null);
@@ -232,6 +263,8 @@ export default function HariIni() {
         body: JSON.stringify({ type: "shift_end", level: view?.p.risk.level }),
       }).catch(() => null);
     } else {
+      setSummary(null);
+      if (sim) demoBatteryPct.current = view?.p.exposure.pct ?? null;
       const now = mytNowHM(); // MYT, matching the server’s shift-minute math
       try { localStorage.setItem(shiftKey, now); } catch { /* ignore */ }
       setShiftStart(now);
@@ -298,6 +331,18 @@ export default function HariIni() {
         ? (p.location.label ?? (p.location.source === "gps" ? t("yourLocation", undefined, lang) : prefs.area ?? t("defaultArea", undefined, lang)))
         : "";
   const stale = p ? p.risk.stale || (view?.offline ?? false) : false;
+  const shareHref = p
+    ? whatsappUrl(shareText({
+        lang,
+        area: label || (lang === "ms" ? "kawasan saya" : "my area"),
+        levelWord: p.risk.cannotConfirm || !p.risk.level ? null : t(LEVEL_KEY[p.risk.level], undefined, lang),
+        hiC: p.risk.cannotConfirm ? null : p.risk.hiC,
+        restStart: p.plan?.restStart ?? null,
+        restEnd: p.plan?.restEnd ?? null,
+        url: "https://teduh-xi.vercel.app",
+        simulated: p.simulated,
+      }))
+    : "";
 
   return (
     <main className="pb-2">
@@ -391,9 +436,15 @@ export default function HariIni() {
               {resting ? `${t("restEndBtn", undefined, lang)} · ${restMinShown}m` : t("startRestBtn", undefined, lang)}
             </button>
             {restNotice && <p role="status" className="rounded-[12px] bg-surface px-3 py-2 text-[13px] font-medium text-ink2">{t(restNotice.key, restNotice.vars, lang)}</p>}
+            {p.plan && (
+              <a href={shareHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center gap-1 text-[13px] font-bold text-teduh underline decoration-teduh/40 underline-offset-2">
+                {lang === "ms" ? "Kongsi pelan haba ke group WhatsApp" : "Share today's heat plan to your WhatsApp group"} <span aria-hidden="true">→</span>
+              </a>
+            )}
           </div>
           <RestStrip p={p} lang={lang} />
           <Tiles p={p} lang={lang} shiftActive={Boolean(shiftStart)} />
+          {summary && <ShiftSummaryCard summary={summary} simulated={p.simulated} lang={lang} shareHref={shareHref} onClose={() => setSummary(null)} />}
           <div className="mx-3 mt-2">
             <button
               type="button"

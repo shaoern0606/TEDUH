@@ -6,6 +6,7 @@ import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
 import { barHeights, degToNextBand, formatRM, heatTrend, peakHour, restColumn, scaleMarkerPct, stripPosition, sunWord, SCALE_MAX_C } from "@/lib/todayView";
 import { PinIcon, SunIcon, ThermIcon } from "./icons";
+import { basisLine } from "@/lib/shiftSummary";
 
 export const LEVEL_KEY: Record<Level, StringKey> = { low: "lvlLow", caution: "lvlCaution", high: "lvlHigh", very_high: "lvlVeryHigh" };
 export const LEVEL_COLOR: Record<Level, string> = { low: "#2E9E5B", caution: "#E9B10A", high: "#E2580B", very_high: "#C21F1F" };
@@ -300,7 +301,9 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
   const busy = formatRM(plan.busyLossRM);
   const tile = "rounded-[16px] bg-surface p-2";
   const big = "block font-[family-name:var(--font-display)] text-[20px] leading-tight";
+  const basis = basisLine(plan.basis, p.simulated, lang);
   return (
+    <>
     <div className="mx-3 mt-2 grid grid-cols-3 gap-2">
       <div className={tile}><b className={`${big} text-teduh`}>{loss ?? plan.restStart}</b><span className="text-[12px] leading-tight text-ink2">{loss ? t("lossAtRest", { time: plan.restStart }, lang) : t("restAt", { time: plan.restStart }, lang)}</span></div>
       {busy ? (
@@ -321,6 +324,8 @@ export function Stats({ p, lang = "ms", shiftEnd }: { p: TodayPayload; lang?: Ui
         </span>
       </div>
     </div>
+    {basis && <p className="mx-3 mt-1 text-[12px] leading-snug text-ink2">{basis}</p>}
+    </>
   );
 }
 
