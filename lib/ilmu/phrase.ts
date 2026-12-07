@@ -1,6 +1,6 @@
 // Alert line + "Kenapa?" phrasing. Server-only. Spec: docs/03 §9 (alert/explain prompts), §10 (templates).
 // Code decides every number; ILMU (mini model) only rephrases. Every output passes guard(); otherwise the template is used.
-import { callIlmu, logIlmu, M } from "@/lib/ilmu/client";
+import { callIlmu, logIlmu, replaceLastIlmuLog, M } from "@/lib/ilmu/client";
 import { guard } from "@/lib/ilmu/guard";
 import { LEVEL_LABEL, type EscalationReason, type Level } from "@/lib/risk";
 
@@ -296,14 +296,9 @@ async function phrase(kind: "alert" | "explain", f: PhraseFacts, lang: Lang, tem
   const numCount = (strip(text).match(/\d+(?:\.\d+)?/g) ?? []).length;
   const tooDense = kind === "alert" && numCount > 1;
   if (!g.ok || !langOk || tooLong || tooDense) {
-    await logIlmu({
-      feature,
-      model: M.mini,
-      latency_ms: res.latency_ms,
-      fallback: true,
-      guard_reason: !g.ok ? g.reason : !langOk ? `wrong_lang:${lang}` : tooLong ? "too_long" : "too_dense",
-      lang,
-    });
+    // One row per call: update the success row already logged by callIlmu instead of
+    // inserting a second rejection row (which double-counted in /ai and /how stats).
+    await replaceLastIlmuLog(feature, !g.ok ? g.reason : !langOk ? `wrong_lang:${lang}` : tooLong ? "too_long" : "too_dense");
     return fallback;
   }
   return { text, source: "ilmu" };

@@ -70,6 +70,34 @@ export async function logIlmu(entry: IlmuLog): Promise<void> {
   }
 }
 
+/**
+ * Replaces the success row of a call that was later rejected by the guard with the final
+ * rejection outcome — one row per call, so /ai and /how report an honest fallback rate.
+ * (PDF task 4: a rejection used to be logged as a SECOND row, double-counting the call.)
+ */
+export async function replaceLastIlmuLog(feature: string, guard_reason: string): Promise<void> {
+  // in-memory: flip the newest matching success row to the rejection
+  for (let i = memLogs.length - 1; i >= 0; i--) {
+    const r = memLogs[i];
+    if (r.feature === feature && !r.fallback) {
+      r.fallback = true;
+      r.guard_reason = guard_reason;
+      break;
+    }
+  }
+  const db = getSupabaseAdmin();
+  if (!db) return;
+  try {
+    await db
+      .from("ilmu_logs")
+      .update({ fallback: true, guard_reason })
+      .eq("feature", feature)
+      .eq("fallback", false)
+      .order("at", { ascending: false })
+      .limit(1);
+  } catch { /* logging must never break a feature */ }
+}
+
 // shortcut: per-instance in-memory spend estimate with flat assumed prices; it resets on cold start.
 // Revisit when ILMU pricing is known: sum the day's ilmu_logs tokens in the DB instead.
 const EST_RM_PER_1K_TOKENS = 0.01;

@@ -5,6 +5,7 @@ vi.mock("@/lib/ilmu/client", () => ({
   M: { mini: "ilmu-mini-test" },
   callIlmu: (...a: unknown[]) => callIlmu(...a),
   logIlmu: vi.fn(async () => {}),
+  replaceLastIlmuLog: vi.fn(async () => {}),
 }));
 
 import { guard } from "./guard";
