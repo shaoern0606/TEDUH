@@ -1,6 +1,6 @@
 # TEDUH enhancements — 7 Dec 2026
 
-Branch: `feat/judge-polish` (4 commits on top of `42ffaf3`). No database migration needed.
+Branch: `feat/judge-polish` (5 commits on top of `42ffaf3`). No database migration needed.
 Checks on the final commit: **306 tests pass** (40 new), `tsc` clean, ESLint 0 errors, `next build` OK.
 The demo flows were checked in a browser.
 
@@ -112,6 +112,22 @@ The audit ran the real live code path offline: Open-Meteo/Nominatim were answere
 
 Test these on the deployed preview (section 5).
 
+### Commit 5 — new page `/how` ("How TEDUH works")
+The page is linked from Settings and from the top of `/ai`. It shows the whole system on one mobile page:
+- **Principle:** "AI talks. Math decides."
+- **Architecture diagram:** phone → API → Open-Meteo / OSM / ILMU ×5 / Supabase → cron → Web Push.
+- **Live status:** read from `/api/health` and `/api/ai-stats`: ILMU connected?, database connected?, ILMU calls in the last 24 h, latency p50/p95.
+- **The 5 ILMU models:** each one's job, the code check on it, and where it appears in the app.
+- **The 8 math & statistical models:** NOAA Heat Index, bounded escalation, Gamma–Poisson posterior, Rehat Murah optimiser, Heat Battery, data-age rule, alert policy, Monte Carlo. Each lists its formula or parameters and the source file. The numbers are read from the real constants in the code.
+- **5 pipelines** drawn step by step: heat, earnings, Rehat Murah, voice, alerts.
+- **"Try the math":** a live Heat Index calculator using the same `heatIndexC` function the app uses.
+- **Evaluation table**, with honest status labels:
+  - guard 28/28 correct (21 blocked, 7 passed) — Measured
+  - 300+ tests — Measured
+  - OCR/ASR — **Not yet measured**: scripts are ready, but they need consented real media
+- **Monte Carlo table**, labelled SIMULATED.
+- **Tech stack, privacy by design, sources:** NOAA, OSHA, Open-Meteo, OSM, GitHub.
+
 ## 4. Files
 
 | File | What |
@@ -132,6 +148,7 @@ Test these on the deployed preview (section 5).
 | `app/api/today/route.ts`, `app/api/voice/ask/route.ts` | Use phone earnings when the server has none |
 | `lib/today.ts` | 2.5 s cap on the shade search for Today |
 | `app/privasi/page.tsx`, `app/mula/page.tsx`, `supabase/schema.sql` | Accurate privacy copy, alert expectations, retention note |
+| `app/how/page.tsx` | "How TEDUH works" page |
 | `app/ai/page.tsx`, `app/map/page.tsx` | EN/BM copy |
 
 ## 5. How to verify after merging (10 min)

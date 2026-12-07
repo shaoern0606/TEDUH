@@ -306,6 +306,7 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
           <Link href="/privasi" className="underline">{t("privacyLink", undefined, lang)}</Link>
           <Link href="/mula" className="underline">{t("onboardingLink", undefined, lang)}</Link>
           <Link href="/ai" className="underline">{t("aiLink", undefined, lang)}</Link>
+          <Link href="/how" className="underline">{lang === "ms" ? "Cara TEDUH berfungsi" : "How TEDUH works"}</Link>
         </div>
       </div>
     </dialog>

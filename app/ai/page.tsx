@@ -136,6 +136,9 @@ export default function AiPage() {
         <h1 className="font-[family-name:var(--font-display)] text-[24px]">{t("aiTitle", undefined, lang)}</h1>
         <Link href="/" className="text-[14px] font-bold text-teduh underline">{t("tabToday", undefined, lang)}</Link>
       </div>
+      <Link href="/how" className="flex min-h-12 items-center justify-between rounded-[14px] bg-teduh px-4 text-[14px] font-bold text-white">
+        <span>{lang === "ms" ? "Lihat semua model, saluran data & seni bina" : "See every model, pipeline & the architecture"}</span><span aria-hidden="true">→</span>
+      </Link>
 
       <section className="rounded-[18px] bg-surface p-3.5">
         <h2 className="text-[16px] font-bold">{t("aiIntroTitle", undefined, lang)}</h2>
