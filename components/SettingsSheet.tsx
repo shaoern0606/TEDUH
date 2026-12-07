@@ -45,6 +45,23 @@ export async function subscribePush(lang: PrefLang): Promise<boolean> {
   }
 }
 
+/** Turns alerts off: unsubscribes this browser and removes the server copy. Always ends "off". */
+export async function unsubscribePush(): Promise<void> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    const endpoint = sub.endpoint;
+    await sub.unsubscribe().catch(() => false);
+    await fetch("/api/push/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ endpoint }),
+    }).catch(() => null);
+  } catch { /* nothing to undo */ }
+}
+
 export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => void }>(function SettingsSheet({ onSaved }, ref) {
   const { prefs, updatePrefs } = usePrefs();
   const [draft, setDraft] = useState<Prefs>(prefs);
@@ -249,7 +266,13 @@ export const SettingsSheet = forwardRef<HTMLDialogElement, { onSaved?: () => voi
 
         <button
           type="button"
+          aria-pressed={draft.notify}
           onClick={async () => {
+            if (draft.notify) {
+              await unsubscribePush();
+              setDraft((d) => ({ ...d, notify: false }));
+              return;
+            }
             const ok = await subscribePush(draft.lang);
             setDraft((d) => ({ ...d, notify: ok }));
           }}

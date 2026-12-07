@@ -9,7 +9,7 @@ import { CACHE_KEY, cachedAgeMin, readCache, todayUrl, writeCache } from "@/lib/
 import { usePrefs } from "@/lib/usePrefs";
 import { endRest, mytNowHM, readRestAtToday, restInProgressMin, startRest } from "@/lib/restAt";
 import { DEMO_LOCATION } from "@/lib/demo";
-import { AwningIcon, GearIcon } from "@/components/icons";
+import { AwningIcon, GearIcon, MoonIcon, RainIcon, SproutIcon, SunIcon } from "@/components/icons";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { LEVEL_KEY, RestStrip, RiskCard, Stats, Tiles } from "@/components/TodayParts";
 import { ShiftSummaryCard } from "@/components/ShiftSummary";
@@ -27,10 +27,10 @@ type RestNotice = {
 };
 
 const DEMO_SCENARIOS = [
-  { id: "noon", icon: "🔥", label: "demoScenarioNoon", description: "demoScenarioNoonDesc" },
-  { id: "rain", icon: "🌧️", label: "demoScenarioRain", description: "demoScenarioRainDesc" },
-  { id: "extreme", icon: "🆕", label: "demoScenarioNew", description: null },
-  { id: "night", icon: "🌙", label: "demoScenarioNight", description: null },
+  { id: "noon", Icon: SunIcon, label: "demoScenarioNoon", description: "demoScenarioNoonDesc" },
+  { id: "rain", Icon: RainIcon, label: "demoScenarioRain", description: "demoScenarioRainDesc" },
+  { id: "extreme", Icon: SproutIcon, label: "demoScenarioNew", description: null },
+  { id: "night", Icon: MoonIcon, label: "demoScenarioNight", description: null },
 ] as const;
 
 function DataAgeChip({ ageMin, stale, lang }: { ageMin: number | null; stale: boolean; lang: UiLang }) {
@@ -119,9 +119,25 @@ export default function HariIni() {
     if (!ready) return;
     let action: string | null = null;
     try { action = new URLSearchParams(window.location.search).get("action"); } catch { /* ignore */ }
-    if (action !== "rest") return;
+    if (action !== "rest" && action !== "shift") return;
     try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ }
-    if (sim || restInProgressMin() !== null) return;
+    if (sim) return;
+    if (action === "shift") {
+      // "Start shift" on the start-of-shift reminder: one tap from the lock screen, no hunting.
+      let open: string | null = null;
+      try { open = localStorage.getItem(SHIFT_KEY); } catch { /* ignore */ }
+      if (open) return;
+      const now = mytNowHM();
+      try { localStorage.setItem(SHIFT_KEY, now); } catch { /* ignore */ }
+      setShiftStart(now);
+      void fetch("/api/event", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ type: "shift_start" }),
+      }).catch(() => null);
+      return;
+    }
+    if (restInProgressMin() !== null) return;
     startRest();
     setResting(true);
     setRestMinShown(0);
@@ -376,7 +392,7 @@ export default function HariIni() {
                   }}
                   className={`flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-[12px] border px-1 text-center text-[11px] font-bold leading-tight ${selected ? "border-teduh bg-teduh text-white" : "border-line bg-bg text-ink"}`}
                 >
-                  <span aria-hidden="true" className="text-[17px]">{scenario.icon}</span>
+                  <span aria-hidden="true"><scenario.Icon size={20} /></span>
                   {t(scenario.label, undefined, lang)}
                 </button>
               );

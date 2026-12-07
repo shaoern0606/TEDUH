@@ -1,5 +1,5 @@
 // TEDUH Service Worker: offline shell (/, /tunggu, /pendapatan, /mula, /privasi) + Web Push + notificationclick.
-const CACHE = "teduh-shell-v3";
+const CACHE = "teduh-shell-v4";
 const SHELL = ["/", "/tunggu", "/pendapatan", "/mula", "/privasi", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -63,7 +63,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const ACTION_URL = { rest: "/?action=rest", shade: "/map" };
+  const ACTION_URL = { rest: "/?action=rest", shade: "/map", shift: "/?action=shift" };
   const target = ACTION_URL[event.action] || (event.notification.data && event.notification.data.url) || "/tunggu";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {

@@ -3,7 +3,8 @@ import { forwardRef, useState } from "react";
 import { t, type UiLang } from "@/lib/i18n";
 import { usePrefs } from "@/lib/usePrefs";
 import { SYMPTOMS, unwellResult, type Symptom, type UnwellResult } from "@/lib/unwell";
-import { PhoneIcon } from "./icons";
+import { getLiveCoords } from "@/lib/locationClient";
+import { PhoneIcon, PinIcon } from "./icons";
 
 /**
  * "Saya rasa tak sihat" overlay. The tel:999 link is always the first painted and focusable element.
@@ -40,12 +41,32 @@ async function shareArea(lang: UiLang) {
   }
 }
 
+/**
+ * Exact location, only when the rider taps it in an emergency. GPS is read once, sent only to the
+ * contact the rider picks in their own share sheet / SMS app, and never stored or sent to TEDUH.
+ */
+async function shareExactLocation(lang: UiLang): Promise<"shared" | "no_gps"> {
+  const gps = await getLiveCoords();
+  if (!gps.ok) return "no_gps";
+  const link = `https://maps.google.com/?q=${gps.lat.toFixed(5)},${gps.lon.toFixed(5)}`;
+  const text = lang === "ms"
+    ? `Saya rasa tak sihat kerana panas dan perlukan bantuan. Lokasi saya: ${link}`
+    : `I feel unwell from the heat and need help. My location: ${link}`;
+  if (typeof navigator !== "undefined" && navigator.share) {
+    try { await navigator.share({ text }); } catch { /* cancelled */ }
+  } else {
+    window.location.href = `sms:?&body=${encodeURIComponent(text)}`;
+  }
+  return "shared";
+}
+
 export const UnwellOverlay = forwardRef<HTMLDialogElement>(function UnwellOverlay(_props, ref) {
   const { prefs } = usePrefs();
   const lang = prefs.lang;
   const [ticked, setTicked] = useState<Symptom[]>([]);
   const [result, setResult] = useState<UnwellResult | null>(null);
-  const reset = () => { setTicked([]); setResult(null); };
+  const [gpsMsg, setGpsMsg] = useState<string | null>(null);
+  const reset = () => { setTicked([]); setResult(null); setGpsMsg(null); };
   const toggle = (s: Symptom) => setTicked((xs) => (xs.includes(s) ? xs.filter((x) => x !== s) : [...xs, s]));
   const urgent = result?.kind === "urgent";
 
@@ -80,8 +101,20 @@ export const UnwellOverlay = forwardRef<HTMLDialogElement>(function UnwellOverla
                 </li>
               ))}
             </ol>
-            <button type="button" onClick={() => void shareArea(lang)} className="min-h-14 w-full rounded-[14px] border-2 border-white text-[17px] font-bold">{t("shareLocation", undefined, lang)}</button>
-            <p className="text-[13px]">{t("shareLocationNote", undefined, lang)}</p>
+            <button
+              type="button"
+              onClick={async () => {
+                setGpsMsg(lang === "ms" ? "Mencari lokasi…" : "Finding your location…");
+                const r = await shareExactLocation(lang);
+                setGpsMsg(r === "shared" ? null : lang === "ms" ? "GPS tidak tersedia. Kongsi nama kawasan di bawah." : "GPS not available. Share your area name below.");
+              }}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[17px] font-bold text-[#A51A1A]"
+            >
+              <PinIcon size={20} />{lang === "ms" ? "Hantar lokasi tepat kepada kawan" : "Send my exact location to a friend"}
+            </button>
+            {gpsMsg && <p role="status" className="text-[14px] font-semibold">{gpsMsg}</p>}
+            <button type="button" onClick={() => void shareArea(lang)} className="min-h-14 w-full rounded-[14px] border-2 border-white text-[17px] font-bold">{lang === "ms" ? "Kongsi nama kawasan sahaja" : "Share area name only"}</button>
+            <p className="text-[13px]">{lang === "ms" ? "TEDUH tidak menyimpan atau menghantar lokasi anda. Ia pergi terus kepada orang yang anda pilih." : "TEDUH never stores or receives your location here. It goes straight to the person you choose."}</p>
           </>
         )}
         {result?.kind === "rest" && <p className="rounded-[14px] bg-surface px-4 py-4 text-[17px] leading-snug">{t(result.body, undefined, lang)}</p>}

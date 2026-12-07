@@ -102,3 +102,45 @@ describe("buildPushMessage", () => {
     expect(m.body).toBe("HIGH RISK. Rest at 14:00.");
   });
 });
+
+describe("not troublesome: cap, rested, plan changed", () => {
+  const now = new Date("2026-12-03T06:10:00Z"); // 14:10 MYT
+  const nowMin = 14 * 60 + 10;
+
+  it("stops rest nudges after the shift cap", () => {
+    expect(shouldSendAlert({ prevLevel: "caution", nextLevel: "caution", lastAlertAt: null, minutesUntilRest: 5, now, alertsThisShift: 6 }))
+      .toEqual({ send: false, reason: "shift_alert_cap" });
+  });
+
+  it("lets Extreme Danger through the cap, but not plain Danger", () => {
+    expect(shouldSendAlert({ prevLevel: "high", nextLevel: "very_high", lastAlertAt: null, minutesUntilRest: null, now, alertsThisShift: 9 }))
+      .toEqual({ send: true, reason: "level_rise", urgent: true });
+    expect(shouldSendAlert({ prevLevel: "caution", nextLevel: "high", lastAlertAt: null, minutesUntilRest: null, now, alertsThisShift: 9 }))
+      .toEqual({ send: false, reason: "shift_alert_cap" });
+  });
+
+  it("does not ask a rider who already rested to rest again", () => {
+    expect(shouldSendAlert({ prevLevel: "high", nextLevel: "high", lastAlertAt: null, minutesUntilRest: 5, now, restedThisShift: true }))
+      .toEqual({ send: false, reason: "already_rested" });
+  });
+
+  it("still warns a rested rider when heat rises", () => {
+    expect(shouldSendAlert({ prevLevel: "caution", nextLevel: "high", lastAlertAt: null, minutesUntilRest: 5, now, restedThisShift: true }))
+      .toEqual({ send: true, reason: "level_rise", urgent: true });
+  });
+
+  it("announces a rest that the forecast moved by 30+ min", () => {
+    expect(shouldSendAlert({ prevLevel: "high", nextLevel: "high", lastAlertAt: "2026-12-03T05:00:00Z", minutesUntilRest: 80, now, nowMin, restStart: "15:30", lastAlertRestStart: "14:45" }))
+      .toEqual({ send: true, reason: "plan_changed", urgent: false });
+  });
+
+  it("ignores small moves and slots that already passed", () => {
+    expect(shouldSendAlert({ prevLevel: "high", nextLevel: "high", lastAlertAt: "2026-12-03T05:00:00Z", minutesUntilRest: 50, now, nowMin, restStart: "15:00", lastAlertRestStart: "14:45" }).send).toBe(false);
+    expect(shouldSendAlert({ prevLevel: "high", nextLevel: "high", lastAlertAt: "2026-12-03T05:00:00Z", minutesUntilRest: 80, now, nowMin, restStart: "15:30", lastAlertRestStart: "13:30" }).send).toBe(false);
+  });
+
+  it("writes the plan-changed message", () => {
+    const msg = buildPushMessage({ lang: "en", reason: "plan_changed", levelWord: "Danger", alertLine: "x", restStart: "15:30", minutesUntil: 80, lossRM: 3.2, spotName: null, spotDistanceM: null });
+    expect(msg.body).toBe("Forecast changed: best rest is now 15:30 · costs ~RM3.20");
+  });
+});

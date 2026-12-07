@@ -5,7 +5,7 @@ import { t, type StringKey, type UiLang } from "@/lib/i18n";
 import type { Level } from "@/lib/risk";
 import type { TodayPayload } from "@/lib/today";
 import { barHeights, degToNextBand, formatRM, heatTrend, peakHour, restColumn, scaleMarkerPct, stripPosition, sunWord, SCALE_MAX_C } from "@/lib/todayView";
-import { PinIcon, SunIcon, ThermIcon } from "./icons";
+import { PinIcon, SproutIcon, SunIcon, ThermIcon } from "./icons";
 import { basisLine } from "@/lib/shiftSummary";
 
 export const LEVEL_KEY: Record<Level, StringKey> = { low: "lvlLow", caution: "lvlCaution", high: "lvlHigh", very_high: "lvlVeryHigh" };
@@ -92,9 +92,9 @@ export function RiskCard({ p, locationLabel, lang = "ms", onPickLocation }: { p:
             {k.tempC !== null && <li className="chip-fact px-2.5 py-0.5">{t("temp", undefined, lang)} {r(k.tempC)}°C</li>}
             {k.rhPct !== null && <li className="chip-fact px-2.5 py-0.5">{t("humidity", undefined, lang)} {r(k.rhPct)}%</li>}
             {sun && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t(SUN_KEY[sun], undefined, lang)}</li>}
-            {k.reason === "strong_sun" && <li className="chip-fact px-2.5 py-0.5">☀ {t("reasonSun", undefined, lang)}</li>}
-            {k.reason === "new_worker" && <li className="chip-fact px-2.5 py-0.5">🆕 {t("reasonNew", undefined, lang)}</li>}
-            {k.reason === "sun_and_new_worker" && <li className="chip-fact px-2.5 py-0.5">☀🆕 {t("reasonSunNew", undefined, lang)}</li>}
+            {k.reason === "strong_sun" && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t("reasonSun", undefined, lang)}</li>}
+            {k.reason === "new_worker" && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SproutIcon size={14} />{t("reasonNew", undefined, lang)}</li>}
+            {k.reason === "sun_and_new_worker" && <li className="chip-fact flex items-center gap-1 px-2.5 py-0.5"><SunIcon size={14} />{t("reasonSunNew", undefined, lang)}</li>}
           </ul>
         </>
       )}
