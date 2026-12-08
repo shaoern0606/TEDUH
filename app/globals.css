@@ -174,3 +174,61 @@ dialog::backdrop { background: rgb(15 42 35 / 0.55); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ===== Desktop phone frame v3 (web only; phones never match this query) =====
+   A real device mockup: a fixed-height SHELL (bezel, rounded corners, shadow) with the
+   app scrolling INSIDE it. v1 failed by clipping the scrolling column; the shell/screen
+   split is the only structure that keeps all content reachable. */
+@media (min-width: 1024px) {
+  html, body { height: 100%; overflow: hidden; } /* the page never scrolls on desktop */
+  body > div.mx-auto {          /* the app column becomes the phone SHELL */
+    position: relative;
+    /* Fixed 9:16 phone — same size on every screen, never scales. */
+    width: 405px !important;
+    height: 720px !important;
+    max-width: 405px !important;   /* beat the element's own max-w-[480px] Tailwind cap */
+    margin: 48px auto;
+    min-height: unset;
+    border-radius: 48px;
+    box-shadow:
+      0 0 0 11px #0d1f17,           /* bezel */
+      0 0 0 13px #2c4437,           /* rim */
+      0 0 0 16px #0d1f1755,         /* soft outer ring */
+      0 48px 96px -28px rgba(0, 0, 0, 0.45);
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;               /* shell clips the screen — correct now: the screen scrolls inside */
+  }
+  /* Every page renders a <main>; it becomes the scrolling SCREEN inside the shell.
+     min-h-dvh on pages would fight the shell height — reset it. */
+  body > div.mx-auto > main {
+    flex: 1;
+    min-height: 0 !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 48px;            /* clip content to rounded corners while scrolling */
+    -webkit-mask-image: linear-gradient(#000 0 0); /* keep mask simple; corners handled by radius */
+  }
+  /* BottomBar's fixed wrapper (999 button + nav tabs): anchor to the shell bottom
+     instead of the viewport, so the bar is the device's bottom edge. */
+  body > div.mx-auto div.fixed.inset-x-0.bottom-0 {
+    position: absolute !important;
+    bottom: 0;
+    border-radius: 0 0 40px 40px;
+    box-shadow: 0 -8px 28px -10px rgba(0, 0, 0, 0.14);
+    border: 0;
+    padding-bottom: 18px;
+  }
+  /* Dialogs (Why? sheet, settings, unwell): they are position:fixed to the viewport by
+     default. Anchor them to the shell so they rise from the phone's bottom edge, not the
+     browser window's. ::backdrop stays viewport-wide (dim the whole desk — natural). */
+  body > div.mx-auto dialog[open] {
+    position: absolute !important;
+    margin: auto 0 0 0;
+    bottom: 0;
+    max-height: 86%;
+  }
+  /* Other fixed elements (toasts, floating buttons) remain viewport-fixed: usable and
+     unaffected — the shell never creates a containing block for them. */
+}
