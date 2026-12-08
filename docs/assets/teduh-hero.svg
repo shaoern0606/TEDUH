@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-label="TEDUH: the heat break a delivery rider can afford to take">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F07A22"/><stop offset="1" stop-color="#C2440A"/></linearGradient>
+ <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".55" stop-color="#FFC44D"/><stop offset="1" stop-color="#FFC44D" stop-opacity="0"/></radialGradient>
+ <pattern id="scal" width="40" height="22" patternUnits="userSpaceOnUse"><circle cx="20" cy="0" r="19" fill="#C2440A"/></pattern>
+ <style>
+  .t{font-family:'Archivo Black','Arial Black',Impact,sans-serif;fill:#fff}
+  .b{font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif;fill:#FFF3E6}
+  .ray{transform-origin:960px 150px;animation:spin 40s linear infinite}
+  .glow{animation:pulse 3.2s ease-in-out infinite;transform-origin:960px 150px}
+  .heat{animation:shimmer 2.6s ease-in-out infinite}
+  .heat2{animation:shimmer 2.6s ease-in-out .8s infinite}
+  .heat3{animation:shimmer 2.6s ease-in-out 1.6s infinite}
+  .num{animation:count 6s steps(1) infinite}
+  .rest{animation:blink 2.4s ease-in-out infinite}
+  
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+  @keyframes shimmer{0%{transform:translateY(0);opacity:0}30%{opacity:.55}100%{transform:translateY(-46px);opacity:0}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.55}}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+ </style>
+</defs>
+<rect width="1200" height="400" rx="28" fill="url(#sky)"/>
+<rect y="398" width="1200" height="22" fill="url(#scal)"/>
+<g class="glow"><circle cx="960" cy="150" r="150" fill="url(#sun)"/></g>
+<g class="ray" stroke="#FFE7A3" stroke-width="6" stroke-linecap="round" opacity=".7">
+ <path d="M960 40v-26M960 286v-26M850 150h-26M1096 150h-26M882 72l-18-18M1056 246l-18-18M882 228l-18 18M1056 54l-18 18"/>
+</g>
+<circle cx="960" cy="150" r="58" fill="#FFF1C9"/>
+<g stroke="#FFF3E6" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6">
+ <path class="heat" d="M780 360q10-12 0-24t0-24"/><path class="heat2" d="M830 365q10-12 0-24t0-24"/><path class="heat3" d="M880 360q10-12 0-24t0-24"/>
+ <path class="heat2" d="M1040 362q10-12 0-24t0-24"/><path class="heat" d="M1090 366q10-12 0-24t0-24"/>
+</g>
+<g class="fadein">
+ <g transform="translate(64 70)"><path d="M0 26h52l-5-18H5z" fill="#fff"/><path d="M0 26c0 6 4 10 9 10s9-4 9-10c0 6 4 10 8 10s9-4 9-10c0 6 4 10 9 10s8-4 8-10" fill="none" stroke="#fff" stroke-width="4"/><path d="M6 36v22M46 36v22" stroke="#fff" stroke-width="4"/></g>
+ <text x="136" y="122" class="t" font-size="66" letter-spacing="3">TEDUH</text>
+ <text x="66" y="190" class="t" font-size="34">The heat break a delivery rider</text>
+ <text x="66" y="232" class="t" font-size="34">can afford to take.</text>
+ <text x="66" y="276" class="b" font-size="20">Live humid heat × the rider's own earnings → when to rest, what it costs, where to go.</text>
+</g>
+<g transform="translate(66 304)">
+ <rect width="560" height="64" rx="16" fill="#0F2A23" opacity=".82"/>
+ <circle cx="30" cy="32" r="8" fill="#2EE59D" class="rest"/>
+ <text x="52" y="28" class="b" font-size="15" fill="#A9CBBB">Lock-screen alert</text>
+ <text x="52" y="50" class="b" font-size="19" font-weight="700" fill="#fff">Rest at 14:00 · ~RM5.04 · Petronas SS2, 410 m</text>
+</g>
+<text x="1134" y="380" text-anchor="end" class="b" font-size="15" opacity=".9">Powered by ILMU · YTL AI Labs</text>
+</svg>

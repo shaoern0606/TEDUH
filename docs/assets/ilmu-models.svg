@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-label="Five ILMU models read, listen and speak; code computes every number; a guard checks every reply">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0C3B2E"/><stop offset="1" stop-color="#082A20"/></linearGradient></defs>
+<style>@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes ping{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.7);opacity:.35}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes run{0%{transform:translateX(0)}100%{transform:translateX(1060px)}}
+.flow{stroke-dasharray:10 10;animation:dash 1.2s linear infinite}
+.dot{animation:run 4.5s linear infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<rect width="1200" height="520" rx="26" fill="url(#bg)"/>
+<text x="40" y="70" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="34" fill="#F2FBF6">AI talks. Math decides.</text>
+<text x="40" y="106" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#A9CBBB">Five ILMU models by YTL AI Labs read, listen, choose tools and speak. TEDUH's code computes every number.</text>
+<g ><rect x="40" y="150" width="208" height="170" rx="20" fill="#11382D" stroke="#2C6B57"/>
+<circle cx="68" cy="182" r="7" fill="#2EE59D" style="animation:ping 2s ease-in-out 0.0s infinite;transform-origin:68px 182px"/>
+<text x="84" y="188" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#A9CBBB">Vision · JSON mode</text>
+<text x="60" y="232" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="18" fill="#F2FBF6">ilmu-vision-v1.3</text>
+<text x="60" y="266" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#DDEFE6">Reads earnings screens</text></g><g ><rect x="268" y="150" width="208" height="170" rx="20" fill="#11382D" stroke="#2C6B57"/>
+<circle cx="296" cy="182" r="7" fill="#2EE59D" style="animation:ping 2s ease-in-out 0.3s infinite;transform-origin:296px 182px"/>
+<text x="312" y="188" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#A9CBBB">Speech → text</text>
+<text x="288" y="232" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="18" fill="#F2FBF6">ilmu-asr-v4.2</text>
+<text x="288" y="266" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#DDEFE6">Hears noisy Manglish</text></g><g ><rect x="496" y="150" width="208" height="170" rx="20" fill="#11382D" stroke="#2C6B57"/>
+<circle cx="524" cy="182" r="7" fill="#2EE59D" style="animation:ping 2s ease-in-out 0.6s infinite;transform-origin:524px 182px"/>
+<text x="540" y="188" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#A9CBBB">Tool calling</text>
+<text x="516" y="232" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="18" fill="#F2FBF6">ilmu-v3.1</text>
+<text x="516" y="266" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#DDEFE6">Agent picks the tool</text></g><g ><rect x="724" y="150" width="208" height="170" rx="20" fill="#11382D" stroke="#2C6B57"/>
+<circle cx="752" cy="182" r="7" fill="#2EE59D" style="animation:ping 2s ease-in-out 0.9s infinite;transform-origin:752px 182px"/>
+<text x="768" y="188" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#A9CBBB">Short text</text>
+<text x="744" y="232" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="18" fill="#F2FBF6">ilmu-mini-v3.3</text>
+<text x="744" y="266" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#DDEFE6">Phrases alert &amp; Why?</text></g><g ><rect x="952" y="150" width="208" height="170" rx="20" fill="#11382D" stroke="#2C6B57"/>
+<circle cx="980" cy="182" r="7" fill="#2EE59D" style="animation:ping 2s ease-in-out 1.2s infinite;transform-origin:980px 182px"/>
+<text x="996" y="188" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" fill="#A9CBBB">Text → speech</text>
+<text x="972" y="232" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="18" fill="#F2FBF6">ilmu-tts-v2.1</text>
+<text x="972" y="266" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" fill="#DDEFE6">Speaks the answer</text></g>
+<path d="M70 380H1130" stroke="#2C6B57" stroke-width="4" class="flow"/>
+<circle cx="70" cy="380" r="9" fill="#2EE59D" class="dot"/>
+<g style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16">
+<rect x="40" y="410" width="350" height="76" rx="16" fill="#F2FBF6"/><text x="60" y="442" font-weight="700" fill="#0F2A23">Code computes the facts</text><text x="60" y="468" fill="#4A5F58">Heat Index · Bayesian RM/h · optimiser</text>
+<rect x="425" y="410" width="350" height="76" rx="16" fill="#F2FBF6"/><text x="445" y="442" font-weight="700" fill="#0F2A23">Hallucination guard · 28/28</text><text x="445" y="468" fill="#4A5F58">Blocks invented numbers, "it's safe"</text>
+<rect x="810" y="410" width="350" height="76" rx="16" fill="#2EE59D"/><text x="830" y="442" font-weight="700" fill="#0C3B2E">Template fallback, always</text><text x="830" y="468" fill="#0C3B2E">No key, no network: still works</text>
+</g></svg>
