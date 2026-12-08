@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="26" viewBox="0 0 1200 26">
+<defs><pattern id="s" width="40" height="26" patternUnits="userSpaceOnUse"><circle cx="20" cy="0" r="18" fill="#0E6B4E"/></pattern>
+<linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#0E6B4E" stop-opacity="0"/><stop offset=".5" stop-color="#0E6B4E"/><stop offset="1" stop-color="#0E6B4E" stop-opacity="0"/></linearGradient>
+<mask id="m"><rect width="1200" height="26" fill="url(#g)"/></mask>
+<style>.w{animation:slide 6s linear infinite}@keyframes slide{to{transform:translateX(40px)}}@media (prefers-reduced-motion:reduce){.w{animation:none}}</style></defs>
+<g mask="url(#m)"><rect class="w" x="-40" width="1280" height="26" fill="url(#s)"/></g>
+</svg>

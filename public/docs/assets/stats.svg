@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="140" viewBox="0 0 1200 140" role="img" aria-label="306 tests passing, 28 of 28 guard cases, 5 ILMU models, 8 math models">
+<style>@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><g ><rect x="20" y="10" width="275" height="120" rx="22" fill="#fff" stroke="#D5E0DA"/>
+<rect x="20" y="10" width="8" height="120" rx="4" fill="#0E6B4E"/>
+<text x="52" y="78" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="44" fill="#0F2A23">306</text><text x="54" y="110" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#4A5F58">tests passing</text></g><g ><rect x="315" y="10" width="275" height="120" rx="22" fill="#fff" stroke="#D5E0DA"/>
+<rect x="315" y="10" width="8" height="120" rx="4" fill="#E2580B"/>
+<text x="347" y="78" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="44" fill="#0F2A23">28/28</text><text x="349" y="110" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#4A5F58">guard cases correct</text></g><g ><rect x="610" y="10" width="275" height="120" rx="22" fill="#fff" stroke="#D5E0DA"/>
+<rect x="610" y="10" width="8" height="120" rx="4" fill="#0E6B4E"/>
+<text x="642" y="78" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="44" fill="#0F2A23">5</text><text x="644" y="110" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#4A5F58">ILMU models</text></g><g ><rect x="905" y="10" width="275" height="120" rx="22" fill="#fff" stroke="#D5E0DA"/>
+<rect x="905" y="10" width="8" height="120" rx="4" fill="#E9B10A"/>
+<text x="937" y="78" style="font-family:'Archivo Black','Arial Black',Impact,sans-serif" font-size="44" fill="#0F2A23">8</text><text x="939" y="110" style="font-family:'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#4A5F58">math &amp; stat models</text></g></svg>
