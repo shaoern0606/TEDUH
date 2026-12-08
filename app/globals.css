@@ -183,9 +183,9 @@ dialog::backdrop { background: rgb(15 42 35 / 0.55); }
   html, body { height: 100%; overflow: hidden; } /* the page never scrolls on desktop */
   body > div.mx-auto {          /* the app column becomes the phone SHELL */
     position: relative;
-    /* Fixed 9:16 phone — same size on every screen, never scales. */
+    /* Fixed ~9:18.5 phone — the sweet spot between the two earlier sizes. */
     width: 405px !important;
-    height: 720px !important;
+    height: 850px !important;
     max-width: 405px !important;   /* beat the element's own max-w-[480px] Tailwind cap */
     margin: 48px auto;
     min-height: unset;
